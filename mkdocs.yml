@@ -18,5 +18,7 @@ nav:
   - Notebooks:
       - 1. Meet the connectome: notebooks/01_meet_the_connectome.ipynb
       - 2. Who talks to whom: notebooks/02_who_talks_to_whom.ipynb
+      - 3. Pathways: notebooks/03_pathways.ipynb
+      - 4. Signs are guesses: notebooks/04_signs_are_guesses.ipynb
   - Teaching data: data.md
   - Progress: PROGRESS.md

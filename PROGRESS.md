@@ -68,3 +68,26 @@ the owner).
 First audience is self-learners online (intro-college level, notebooks stand alone). Build
 first, offer to FlyWire Academy / CUNEL after M1–M2. English only for now, written so it can
 be translated later. Recorded in `PLAN.md` under "Owner decisions".
+
+## 2026-12-22: M1, notebooks 3–4 (branch `m1-pathways-signs`)
+
+- **Done:**
+  - Deleted the merged branches `m0-basic` and `m0-ci-colab`, locally and on GitHub.
+  - Pinned flyconn 0.5.1 (BANC metadata re-pin; robustness defaults changed in 0.5.0). The
+    MaleCNS teaching subset is unaffected: notebooks 1–2 give identical outputs.
+  - `scripts/check.sh`: the CI steps as one local gate, since GitHub Actions still only starts on
+    `workflow_dispatch`.
+  - Notebook 3, *Pathways*. No direct LB3* -> MN9 edge; about 204,000 paths of at most 3 hops
+    at threshold 1, and 1,436 at threshold 10. Strength is checked by hand. At
+    `min_edge_fraction=0.01`, 74 paths run through 6 relay types, the same six flyconn's caveats
+    doc reports. 72 of the 74 start at LB3c/LB3d. Only 34 survive all thresholds 1/5/10/20.
+  - Notebook 4, *Signs are guesses*. With one fixed rule (ARGMAX), 44 paths are excitatory and
+    30 inhibitory, and the net signed strength is positive. Sampling 500 draws gives 15 paths
+    below 0.8 stability. The net sign is positive in 52 % of 2,000 draws (a coin flip), 92 %
+    with the taste neurons fixed to +1, and 74 % with glutamate counted as excitatory.
+  - `course_utils.plot_type_paths` draws routes between cell types.
+  - Upstream notes 10–11: sampling ignores `nt_known`, and `path_stability` takes no overrides.
+- **Open:**
+  - Not yet run on real Colab; notebooks 3–4 take about 10 s each locally.
+  - PR awaits owner review.
+- **Next:** M2 notebooks 5–7 (simulation and controls), sized for free Colab.

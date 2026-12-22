@@ -50,3 +50,14 @@ flyconn repo was not edited. Each item says where it showed up.
    keep a few.
 9. Base `pip install flyconn` is 497 MB in a fresh venv (pyarrow 127 MB, scipy 99 MB, pandas
    80 MB, duckdb 49 MB). Fine on Colab, where most of it is preinstalled; not a problem today.
+10. `sample_signs` / `path_stability` ignore `nt_known`: `nt_probabilities` uses `nt_p_*` when
+    present, so a neuron whose transmitter was measured is still sampled from the classifier.
+    Every draw is also independent per neuron, though neurons of one type usually share a
+    transmitter. Notebook 4 shows what this does on LB3 -> MN9 at `min_edge_fraction=0.01`
+    (MaleCNS): the net sign of the 74 paths is positive under ARGMAX but positive in only 52 %
+    of draws. Fixing the 78 taste neurons to +1 raises that to 92 %, because 16 of 49 LB3c/LB3d
+    neurons have a top per-neuron vote of glutamate. Options for flyconn: honour `nt_known`
+    (probability 1) by default, and offer `per="type"` sampling.
+11. `path_stability` has no `sign_overrides` argument, though `sample_signs` and
+    `ConnectivityMatrix.from_store` both take `overrides`. Notebook 4 works around it by
+    sampling with `sample_signs` directly.

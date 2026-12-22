@@ -5,7 +5,7 @@ judging, an in-silico experiment on a real fruit-fly brain. No install, no token
 downloads. Built on [flyconn](https://github.com/moiz-lakkadkutta/flyconn) (pinned:
 `flyconn==0.5.1`).
 
-Status: **M0 plus notebooks 1–2** (data and graphs; no simulation yet). Level: intro college /
+Status: **M1, notebooks 1–4** (data and graphs; no simulation yet). Level: intro college /
 advanced high school, with "go further" boxes for grad students. See `PLAN.md` for the full
 course and `PROGRESS.md` for where work stands.
 
@@ -13,6 +13,8 @@ course and `PROGRESS.md` for where work stands.
 |---|---|---|
 | 1 | Meet the connectome | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/moiz-lakkadkutta/flyconn-course/blob/main/notebooks/01_meet_the_connectome.ipynb) |
 | 2 | Who talks to whom (thresholds change answers) | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/moiz-lakkadkutta/flyconn-course/blob/main/notebooks/02_who_talks_to_whom.ipynb) |
+| 3 | Pathways: from taste to the tongue | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/moiz-lakkadkutta/flyconn-course/blob/main/notebooks/03_pathways.ipynb) |
+| 4 | Signs are guesses (sampling transmitter uncertainty) | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/moiz-lakkadkutta/flyconn-course/blob/main/notebooks/04_signs_are_guesses.ipynb) |
 
 The badges and the notebooks' data downloads point at
 [`github.com/moiz-lakkadkutta/flyconn-course`](https://github.com/moiz-lakkadkutta/flyconn-course)
