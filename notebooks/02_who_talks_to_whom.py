@@ -37,7 +37,7 @@ import urllib.request
 from pathlib import Path
 
 if "google.colab" in sys.modules:
-    # %pip install -q flyconn==0.4.0 matplotlib
+    # %pip install -q flyconn==0.5.1 matplotlib
     pass
 if not Path("course_utils.py").exists():
     urllib.request.urlretrieve(

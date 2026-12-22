@@ -2,7 +2,7 @@
 
 Zero-setup Colab notebooks on the fruit-fly connectome: from "what is a connectome?" to running,
 and critically judging, an in-silico experiment. Built on
-[flyconn](https://github.com/moiz-lakkadkutta/flyconn) 0.4.0.
+[flyconn](https://github.com/moiz-lakkadkutta/flyconn) 0.5.1.
 
 **Level:** intro college / advanced high school; "go further" boxes for grad students.
 **You need:** basic Python. Each notebook opens in Colab with one click and loads its data in

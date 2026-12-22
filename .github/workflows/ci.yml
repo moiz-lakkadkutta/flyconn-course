@@ -18,7 +18,7 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: ${{ matrix.python }}
-      # flyconn is pinned exactly in pyproject.toml (flyconn==0.4.0); uv.lock pins the rest.
+      # flyconn is pinned exactly in pyproject.toml (flyconn==0.5.1); uv.lock pins the rest.
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .

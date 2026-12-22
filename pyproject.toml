@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
 dependencies = [
-    "flyconn==0.4.0",
+    "flyconn==0.5.1",
     "matplotlib>=3.8",
 ]
 

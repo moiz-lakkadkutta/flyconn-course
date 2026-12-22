@@ -3,7 +3,7 @@
 A short course of Colab notebooks: from "what is a connectome?" to running, and critically
 judging, an in-silico experiment on a real fruit-fly brain. No install, no tokens, no 10 GB
 downloads. Built on [flyconn](https://github.com/moiz-lakkadkutta/flyconn) (pinned:
-`flyconn==0.4.0`).
+`flyconn==0.5.1`).
 
 Status: **M0 plus notebooks 1–2** (data and graphs; no simulation yet). Level: intro college /
 advanced high school, with "go further" boxes for grad students. See `PLAN.md` for the full
@@ -61,7 +61,7 @@ The notebooks also ran on pandas 2.2.2, numpy 2.0.2 and duckdb 1.1.3.
 ## Develop
 
 ```bash
-uv sync                                    # Python >= 3.11; installs flyconn==0.4.0 + dev tools
+uv sync                                    # Python >= 3.11; installs flyconn==0.5.1 + dev tools
 uv run pytest                              # data-subset and helper tests (offline)
 uv run pytest --nbmake notebooks/          # execute every notebook
 uv run ruff check . && uv run ruff format --check .
