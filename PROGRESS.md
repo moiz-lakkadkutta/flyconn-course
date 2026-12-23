@@ -101,5 +101,7 @@ be translated later. Recorded in `PLAN.md` under "Owner decisions".
   - `docs/kill-the-headline.html`: three invented headlines (one true), five checks, three to spend.
     Numbers come from `notebooks/headline_checks.py`; rebuild with
     `uv run python scripts/build_headline_page.py`. Design: `docs/kill-the-headline-design.md`.
-- **Open:** Gate A (the owner plays it); then the Colab notebook, claim checklist, tests for
+- **Gate A, first try:** the owner's reaction was "I dont get it". Second version: one goal always
+  visible, a practice round, each check names the word it tests, jargon behind "Show the data".
+- **Open:** Gate A again (the owner replays it); then the Colab notebook, claim checklist, tests for
   `headline_checks.py`, and an independent review. Notebooks 3–4 still not run on real Colab.

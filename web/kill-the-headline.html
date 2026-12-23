@@ -11,16 +11,23 @@ body{margin:0;background:var(--street);color:var(--ink);font:18px/1.5 "Gill Sans
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:4px solid var(--brake);outline-offset:3px}
 main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(340px,1fr);gap:48px;max-width:1240px;margin:auto;padding:32px;align-items:start}
-.bill{position:sticky;top:24px}
+.goal{position:sticky;top:0;z-index:2;background:var(--ink);color:#fff}
+.goal>div{max-width:1240px;margin:auto;padding:12px 32px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 28px}
+.goal h2{margin:0;font-size:27px}.goal p{margin:0;font-size:20px;color:#ffe27a}
+.bill{position:sticky;top:92px}
 /* the newsagent's wire frame around the headline sheet */
 .frame{border:7px solid var(--wire);border-radius:10px;padding:14px;background:repeating-linear-gradient(45deg,transparent 0 26px,var(--wire) 26px 28px),repeating-linear-gradient(-45deg,transparent 0 26px,var(--wire) 26px 28px)}
 .sheet{background:var(--sheet);padding:26px 24px 20px;min-height:440px;display:flex;flex-direction:column;justify-content:space-between;position:relative}
 h1{margin:0;font:400 clamp(40px,5.5vw,76px)/1.06 Impact,"Haettenschweiler","Arial Narrow Bold","Roboto Condensed",sans-serif;text-transform:uppercase;overflow-wrap:break-word}
-.w{display:block;border:0;background:none;padding:2px 0;text-align:left;text-transform:inherit;width:100%;border-bottom:5px dashed #b9b4a4;font:inherit;line-height:1.06;margin-bottom:8px}
-.w:hover:not(:disabled){background:#fdf1b8}
-.w.changed{color:var(--pencil)}
-.w:disabled{cursor:default;border-bottom-color:transparent}
-.w.fixed{border-bottom-color:transparent}
+.w{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;background:none;padding:2px 0;text-align:left;text-transform:inherit;width:100%;font:inherit}
+.w small{flex:none;font:700 16px/1.2 "Gill Sans","Gill Sans MT",Calibri,sans-serif;text-transform:none;border:2px solid;padding:5px 9px}
+button.w:hover{background:#fdf1b8}
+.w.changed span{color:var(--pencil)}
+.w.lit span{text-decoration:line-through 6px var(--pencil)}
+.tag{display:block;font:700 17px/1.3 "Gill Sans","Gill Sans MT",Calibri,sans-serif;text-transform:none;margin:0 0 8px}
+.opts{display:grid;gap:6px;margin:4px 0 14px}
+.opts button{border:3px solid var(--ink);background:#fff;text-align:left;font:700 20px/1.2 "Gill Sans","Gill Sans MT",Calibri,sans-serif;padding:9px 12px;text-transform:none}
+.opts button:hover,.opts [aria-pressed=true]{background:#ffe27a}
 .fiction{font-size:15px;margin:16px 0 0}
 .wide{margin-top:16px;width:100%;font-size:22px}.row.small{display:none}
 [tabindex="-1"]:focus{outline:none}
@@ -34,12 +41,13 @@ p{margin:0 0 12px;max-width:60ch}
 .checks li{border-bottom:3px solid var(--ink)}
 .checks button{display:grid;grid-template-columns:1fr auto;gap:0 12px;width:100%;text-align:left;border:0;background:none;padding:10px 4px;line-height:1.3}
 .checks button b{font-size:20px}
-.checks button span{grid-column:1;font-size:16px}
+.checks button span{grid-column:1;font-size:17px}
 .checks button i{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-weight:700}
+.checks button:not(:disabled) i{border:2px solid;background:#fff;padding:5px 12px}
 .checks button:hover:not(:disabled){background:#fff6}
 .checks button:disabled{cursor:default;color:#5b4d10}
 .result{background:var(--sheet);padding:14px 16px;margin:0 0 10px}
-.result p{font-weight:600}
+.result p{font-weight:600}.result details p{font-weight:400;font-size:16px}.result summary{cursor:pointer;text-decoration:underline;font-size:16px;padding:4px 0}
 .result svg{display:block;width:100%;height:auto;font-size:15px}
 .result svg text{fill:var(--ink)}
 .facts{list-style:none;margin:0;padding:0}.checks .facts li{border:0;padding:3px 0 3px 30px;text-indent:-30px}
@@ -58,17 +66,18 @@ p{margin:0 0 12px;max-width:60ch}
 .how summary{font-weight:700;cursor:pointer;padding:8px 0}
 .how a{color:inherit}
 #live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(max-width:860px){.wide{display:none}.row.small{display:flex}.result svg{font-size:18px}main{grid-template-columns:minmax(0,1fr);gap:20px;padding:14px}.bill{position:static}.sheet{min-height:0;padding:18px 16px}h1{font-size:clamp(34px,11vw,60px)}.stamp{position:static;align-self:flex-start;margin-top:14px}.how{padding:8px 14px 40px}}
+@media(max-width:860px){.wide{display:none}.row.small{display:flex}.result svg{font-size:18px}main{grid-template-columns:minmax(0,1fr);gap:20px;padding:14px}.bill{position:static}.goal>div{padding:8px 14px}.goal h2{font-size:21px}.goal p{font-size:17px}.w small{font-size:14px;padding:4px 7px}.sheet{min-height:0;padding:18px 16px}h1{font-size:clamp(34px,11vw,60px)}.stamp{position:static;align-self:flex-start;margin-top:14px}.how{padding:8px 14px 40px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
+<div class="goal"><div><h2>Make this headline true, then print it.</h2><p id="step"></p></div></div>
 <main>
-<div class="bill"><div class="frame"><div class="sheet"><h1 id="head"></h1><p class="fiction">Invented headline. Real fly brain data.</p></div></div><button class="act main wide" id="print" data-do="print">Print it</button></div>
+<div class="bill"><div class="frame"><div class="sheet"><h1 id="head"></h1><p class="fiction" id="fiction"></p></div></div><button class="act main wide" id="print" data-do="print">Print it</button></div>
 <div class="desk" id="desk"></div>
 </main>
 <div class="how"><details><summary>How this was made</summary>
-<p>The headlines are fiction. The results are computed from a small public piece of one real fly's wiring map, MaleCNS v1.0 (Berg et al. 2026, Cell, <a href="https://doi.org/10.1016/j.cell.2026.08.015">doi:10.1016/j.cell.2026.08.015</a>, CC BY 4.0).</p>
+<p>The headlines are fiction, and so is everything in the practice round. The fly results are computed from a small public piece of one real fly's wiring map, MaleCNS v1.0 (Berg et al. 2026, Cell, <a href="https://doi.org/10.1016/j.cell.2026.08.015">doi:10.1016/j.cell.2026.08.015</a>, CC BY 4.0).</p>
 <p id="method"></p>
 <p>The headlines and the word choices were written by hand after seeing the results. Rules on the data decide which words are fair where they can; for words like “switch” it is an editor's judgement.</p>
 <p>Everything here is wiring. Nobody recorded this fly's brain working.</p></details></div>
@@ -76,11 +85,11 @@ p{margin:0 0 12px;max-width:60ch}
 <script>
 const G=__GAME__;
 const $=(q,r=document)=>r.querySelector(q),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const BUDGET=3,done={};let at=0,used,pick,printed;
+const done={};let at=0,used,pick,printed,open;
 const H=()=>G.headlines[at],say=t=>$('#live').textContent=t;
 const line=p=>H().slots.map((s,i)=>s[p[i]].text).join(' ');
 $('#method').textContent=`A “strong path” has at most 3 connections, each at least ${G.method.link_percent}% of what the receiving cell gets. “Possible sign maps” are ${G.method.draws.toLocaleString('en')} random draws from the computer's guesses about each cell's chemical, each cell drawn on its own (seed ${G.method.seed}). The percentage says how much the guesses matter. It is not the chance that sugar makes a fly eat.`;
-function start(i){at=i;used=[];pick=H().slots.map(()=>0);printed=false;draw();scrollTo({top:0})}
+function start(i){at=i;used=[];pick=H().slots.map(()=>0);printed=false;open=-1;draw();scrollTo({top:0})}
 function bars(c){const top=Math.max(...c.rows.map(r=>r.value)),n=c.rows.length;
  return`<svg viewBox="0 0 440 ${n*30+22}" role="img" aria-label="${esc(c.rows.map(r=>r.label+': '+r.text).join(', '))} ${esc(c.unit)}">`+c.rows.map((r,i)=>`<text x="0" y="${i*30+20}">${esc(r.label)}</text><rect x="165" y="${i*30+5}" width="${Math.max(2,215*r.value/top)}" height="20" fill="${r.hot?'var(--pencil)':'var(--ink)'}"/><text x="${172+215*r.value/top}" y="${i*30+20}" font-weight="700">${esc(r.text)}</text>`).join('')+`<text x="165" y="${n*30+17}">${esc(c.unit)}</text></svg>`}
 function dots(c){let s='';for(let i=0;i<100;i++){const x=i%20*21+12,y=Math.floor(i/20)*21+12;s+=i<c.push?`<circle cx="${x}" cy="${y}" r="8" fill="var(--pencil)"/>`:`<rect x="${x-7}" y="${y-7}" width="14" height="14" fill="none" stroke="var(--brake)" stroke-width="3"/>`}
@@ -91,32 +100,44 @@ function routes(c){const n=c.routes.length,mid=n*62/2;let s='';c.routes.forEach(
  return`<svg viewBox="0 0 452 ${n*62+4}" role="img" aria-label="${esc(c.routes.map(r=>r.relays.join(' then ')+(r.push<50?', probably a brake':', probably a push')).join('; '))}">${s}<text x="0" y="${mid+5}" font-weight="700">Sugar</text><text x="392" y="${mid+5}" font-weight="700">Mouth</text></svg><p class="key">Solid red: probably pushes. Dashed blue: probably brakes. Thicker: stronger.</p>`}
 const factsList=c=>`<ul class="facts">${c.rows.map(r=>`<li><b class="${r.ok?'yes':'no'}">${r.ok?'✓':'✗'}</b><span>${r.ok?'':'Not in the map: '}${esc(r.text)}</span></li>`).join('')}</ul>`;
 const chart=c=>({bars,dots,routes,facts:factsList})[c.kind](c);
-function checkList(){return`<ul class="checks">${Object.entries(G.checks).map(([k,c])=>{const open=used.includes(k),r=H().checks[k];
- return`<li><button data-check="${k}" aria-expanded="${open}" ${open||(!printed&&used.length>=BUDGET)?'disabled':''}><b>${esc(c.name)}</b><span>${esc(c.ask)}</span>${open?'':`<i>${printed?'Open':used.length<BUDGET?'Spend 1':'None left'}</i>`}</button>${open?`<div class="result"><p>${esc(r.finding)}</p>${chart(r.chart)}</div>`:''}</li>`}).join('')}</ul>`}
-function outcome(){const h=H(),words=h.slots.map((s,i)=>s[pick[i]]),bad=words.filter(w=>w.verdict!='fair'),same=pick.every(p=>!p),wasTrue=h.slots.every(s=>s[0].verdict=='fair');
- let title;if(!bad.length)title=wasTrue?'True, and you printed it untouched.':'Now it is true.';
- else if(wasTrue)title='You spoiled a true story.';else if(same)title='You printed it as it was. A correction runs tomorrow.';else title=`${bad.length==1?'One part':bad.length+' parts'} still need${bad.length==1?'s':''} a correction.`;
- return{words,bad,same,wasTrue,title,stamp:bad.length?'Correction':wasTrue?'It survives':'Fixed'}}
+const left=()=>H().budget-used.length;
+const TAG=c=>c.holds==null?'Tests nothing in this headline':c.holds?`✓ “${c.tests}” holds up`:`✗ “${c.tests}” is not backed up`;
+function checkList(){return`<ul class="checks">${Object.entries(H().checks).map(([k,c])=>{const seen=used.includes(k);
+ return`<li><button data-check="${k}" aria-expanded="${seen}" ${seen||(!printed&&!left())?'disabled':''}><b>${esc(c.ask)}</b><span>Tests “${esc(c.tests)}”</span>${seen?'':`<i>${printed?'Open':left()?'Check':'No time'}</i>`}</button>${seen?`<div class="result"><p class="${c.holds==null?'':c.holds?'yes':'no'}">${esc(TAG(c))}</p><p>${esc(c.plain)}</p>${c.chart?`<details><summary>Show the data</summary><p>${esc(c.finding)}</p>${chart(c.chart)}</details>`:''}</div>`:''}</li>`}).join('')}</ul>`}
+// the check that decides what the sheet says about a line: a failed one beats a passed one
+const mark=i=>{const c=used.map(k=>H().checks[k]).filter(c=>c.line===i);return c.find(c=>!c.holds)||c[0]};
+function step(){const h=H();if(printed)return outcome().bad.length?'Not yet. See why below.':'You did it.';
+ const bad=h.slots.findIndex((s,i)=>!pick[i]&&mark(i)&&!mark(i).holds);
+ if(bad>=0)return`Now tap “${h.slots[bad][0].text}” and change it.`;
+ if(!used.length)return`Start with a check. You have time for ${h.budget==1?'one':h.budget}.`;
+ return left()?`${left()} check${left()>1?'s':''} left. Use ${left()>1?'them':'it'}, or print.`:'Out of checks. Happy with it? Print it.'}
+function outcome(){const h=H(),words=h.slots.map((s,i)=>s[pick[i]]),bad=words.filter(w=>w.verdict!='fair'),same=pick.every(p=>!p),wasTrue=h.slots.every(s=>s[0].verdict=='fair');if(h.practice&&!bad.length)return{words,bad,same,wasTrue,title:'True. That is the whole game.',stamp:'Fixed'};
+ let title;if(!bad.length)title=wasTrue?'It was true all along, and you left it alone.':'Now it is true.';
+ else if(wasTrue)title='It was true before you changed it.';else if(same)title='That headline was not true.';else title=`${bad.length==1?'One part':bad.length+' parts'} ${bad.length==1?'is':'are'} still not true.`;
+ return{words,bad,same,wasTrue,title,stamp:bad.length?'Not true':wasTrue?'It survives':'Fixed'}}
 function draw(focus){const h=H();
- $('#head').innerHTML=h.slots.map((s,i)=>{const w=s[pick[i]],fixed=s.length<2;return fixed?`<span class="w fixed">${esc(w.text)}</span>`:`<button class="w ${pick[i]?'changed':''}" data-slot="${i}" ${printed?'disabled':''} aria-label="${esc(w.text)}. Change these words">${esc(w.text)}</button>`}).join('');
+ $('#head').innerHTML=h.slots.map((s,i)=>{const w=s[pick[i]],m=mark(i),can=s.length>1&&!printed,note=!printed&&(pick[i]?'You changed this':m?TAG(m):''),cls=`w ${pick[i]?'changed':''} ${m&&!m.holds&&!pick[i]&&!printed?'lit':''}`,inner=`<span>${esc(w.text)}</span>`;
+  return(can?`<button class="${cls}" data-slot="${i}" aria-expanded="${open==i}">${inner}<small>Change</small></button>`:`<span class="${cls}">${inner}</span>`)+(note?`<span class="tag ${pick[i]?'':m.holds?'yes':'no'}">${esc(note)}</span>`:'')+(can&&open==i?`<span class="opts">${s.map((o,j)=>`<button data-opt="${j}" aria-pressed="${j==pick[i]}">${esc(o.text)}</button>`).join('')}</span>`:'')}).join('');
+ $('#fiction').textContent=h.practice?'Practice round. This story is made up.':`Fly headline ${at} of ${G.headlines.length-1}. Invented headline, real fly brain data.`;
+ $('#step').textContent=step();
  $('.stamp')?.remove();$('#print').hidden=!!printed;const d=$('#desk');
- if(!printed){const left=BUDGET-used.length;
-  d.innerHTML=`<h2>${left==BUDGET?'Would you print this? You have three checks.':left?`${left} check${left>1?'s':''} left.`:'No checks left. Fix the headline, or trust it.'}</h2><p>${esc(h.story)}</p><p><b>Tap any line of the headline to reword it.</b> Keep tapping for more versions. Some headlines are fine as they are.</p>${checkList()}<div class="row small"><button class="act" data-do="up">Reword the headline</button><button class="act main" data-do="print">Print it</button></div>`}
+ if(!printed)d.innerHTML=`<p>${esc(h.story)}${h.practice?'':' <b>It might already be true.</b>'}</p>${checkList()}<div class="row small"><button class="act" data-do="up">Change the headline</button><button class="act main" data-do="print">Print it</button></div>`;
  else{const o=outcome(),st=document.createElement('div');st.className='stamp'+(o.bad.length?'':' good');st.textContent=o.stamp;$('.sheet').append(st);
   const next=G.headlines.findIndex((x,i)=>!(x.id in done));
-  d.innerHTML=`<h2 tabindex="-1" id="verdict">${esc(o.title)}</h2><ul class="marks">${o.words.map((w,i)=>{if(!w.why)return'';const luck=w.verdict=='fair'&&h.backs[i].length&&!h.backs[i].some(k=>printed.includes(k));
+  d.innerHTML=`<h2 tabindex="-1" id="verdict">${esc(o.title)}</h2><ul class="marks">${o.words.map((w,i)=>{if(!w.why)return'';const luck=w.verdict=='fair'&&Object.values(h.checks).some(c=>c.line===i)&&!printed.some(k=>h.checks[k].line===i);
    return`<li class="${w.verdict=='fair'?'fair':''}"><b>“${esc(w.text)}”: ${w.verdict}</b>${esc(w.why)}${luck?'<em>Right, but none of your checks tested it.</em>':''}</li>`}).join('')}</ul>${h.coda?`<p>${esc(h.coda)}</p>`:''}
-  <div class="row">${next>=0?`<button class="act main" data-do="next">Next headline</button>`:''}${o.bad.length?'<button class="act" data-do="fix">Fix it and reprint</button>':''}<button class="act" data-do="copy">Copy the claim card</button></div>
-  ${next<0?`<p><b>${Object.values(done).filter(Boolean).length} of ${G.headlines.length} right first time.</b> Same brain each time, but a different check mattered.</p><div class="row">${G.headlines.map((x,i)=>`<button class="act" data-again="${i}">Replay ${i+1}</button>`).join('')}</div>`:''}
-  <h2>${used.length<5?'Open the checks you skipped':'All five checks'}</h2>${checkList()}`}
+  <div class="row">${o.bad.length?`<button class="act main" data-do="fix">Fix it</button>`:''}${next>=0?`<button class="act ${o.bad.length?'':'main'}" data-do="next">${h.practice?'Now try a real one':'Next headline'}</button>`:''}${h.practice?'':'<button class="act" data-do="copy">Copy the claim card</button>'}</div>
+  ${next<0?`<p><b>${G.headlines.filter(x=>!x.practice&&done[x.id]).length} of ${G.headlines.length-1} fly headlines right first time.</b> Same brain each time, but a different check mattered.</p><div class="row">${G.headlines.map((x,i)=>x.practice?'':`<button class="act" data-again="${i}">Replay ${i}</button>`).join('')}</div>`:''}
+  <h2>${used.length<Object.keys(h.checks).length?'Open the checks you skipped':'Your checks'}</h2>${checkList()}`}
  if(focus)$(focus)?.focus({preventScroll:focus!='#verdict'})}
-function card(){const h=H(),o=outcome(),was=line(pick.map(()=>0)),names=k=>G.checks[k].name;
- return[`CLAIM CARD (Kill the headline; the original headline is invented)`,`Original: ${was}`,`${o.bad.length?'My version (still needs work)':o.same?'Verdict: stands as written':'Corrected'}: ${line(pick)}`,'','Checks I ran before printing:',...(printed.length?printed.map(k=>`- ${names(k)}: ${h.checks[k].finding}`):['- none']),'','Checks I did not run before printing:',...Object.keys(G.checks).filter(k=>!printed.includes(k)).map(k=>`- ${names(k)}: ${G.checks[k].ask}`),'','Data: teaching subset of MaleCNS v1.0 (Berg et al. 2026, doi:10.1016/j.cell.2026.08.015, CC BY 4.0). Wiring only, one fly.',`Strong path: up to 3 connections, each at least ${G.method.link_percent}% of the receiver's input. Signs: ${G.method.draws} draws, seed ${G.method.seed}.`].join('\n')}
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const{check,slot,again}=b.dataset;
- if(check){used.push(check);draw();const r=$(`[data-check="${check}"]`).nextElementSibling;r.tabIndex=-1;r.focus({preventScroll:true});say(H().checks[check].finding)}
- else if(slot){pick[slot]=(pick[slot]+1)%H().slots[slot].length;draw(`[data-slot="${slot}"]`);say(line(pick))}
+function card(){const h=H(),o=outcome(),was=line(pick.map(()=>0)),names=k=>`${G.checks[k]} (tests: ${h.checks[k].tests})`;
+ return[`CLAIM CARD (Kill the headline; the original headline is invented)`,`Original: ${was}`,`${o.bad.length?'My version (still needs work)':o.same?'Verdict: stands as written':'Corrected'}: ${line(pick)}`,'','Checks I ran before printing:',...(printed.length?printed.map(k=>`- ${names(k)}: ${TAG(h.checks[k])}. ${h.checks[k].plain}`):['- none']),'','Checks I did not run before printing:',...Object.keys(G.checks).filter(k=>!printed.includes(k)).map(k=>`- ${names(k)}: ${h.checks[k].ask}`),'','Data: teaching subset of MaleCNS v1.0 (Berg et al. 2026, doi:10.1016/j.cell.2026.08.015, CC BY 4.0). Wiring only, one fly.',`Strong path: up to 3 connections, each at least ${G.method.link_percent}% of the receiver's input. Signs: ${G.method.draws} draws, seed ${G.method.seed}.`].join('\n')}
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const{check,slot,again,opt}=b.dataset;
+ if(check){used.push(check);draw();const r=$(`[data-check="${check}"]`).nextElementSibling;r.tabIndex=-1;r.focus({preventScroll:true});say(TAG(H().checks[check])+'. '+H().checks[check].plain)}
+ else if(slot){open=open==slot?-1:+slot;draw(`[data-slot="${slot}"]`)}
+ else if(opt){const s=open;pick[s]=+opt;open=-1;draw(`[data-slot="${s}"]`);say(line(pick))}
  else if(again)start(+again);
- else if(b.dataset.do=='print'){printed=[...used];if(!(H().id in done))done[H().id]=!outcome().bad.length;draw();scrollTo({top:0});$('#verdict').focus({preventScroll:true})}
+ else if(b.dataset.do=='print'){printed=[...used];open=-1;if(!(H().id in done))done[H().id]=!outcome().bad.length;draw();scrollTo({top:0});$('#verdict').focus({preventScroll:true})}
  else if(b.dataset.do=='fix'){used=[...printed];printed=false;draw();scrollTo({top:0})}
  else if(b.dataset.do=='up'){scrollTo({top:0});$('.w').focus({preventScroll:true})}
  else if(b.dataset.do=='next')start(G.headlines.findIndex(x=>!(x.id in done)));

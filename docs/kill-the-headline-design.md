@@ -2,10 +2,17 @@
 
 **Hook.** "SCIENTISTS FIND THE FLY'S HUNGER SWITCH. You have three checks."
 
-**What the player does.** A newsagent's placard carries an invented headline. The player spends
-three of five checks (drop weak links, push or brake, trace the routes, try other cells, read the
-small print), taps words to change them, and prints. Each word is then judged with the number
-behind it. Skipped checks can be opened afterwards.
+**What the player does.** One goal stays on screen: *make this headline true, then print it*, with
+the next step beside it. A practice round with an everyday, made-up headline (one check, one word
+to change) shows the whole game. Then three fly headlines, each with five plain questions and time
+for three. Every question names the word it tests; the answer marks that word on the headline as
+backed up or not. Charts, cell names and terms sit behind "Show the data". After printing, each
+word is judged and skipped checks can be opened.
+
+**First version failed.** The owner played it and wrote "I dont get it": no visible goal, results
+that never named a word, unexplained cell names. This is the second version. If it still needs
+explaining, the fallback is one tap per card: a headline, one piece of evidence, "true / too
+strong", nine cards.
 
 **What a second go teaches.** Same data, different decisive check:
 

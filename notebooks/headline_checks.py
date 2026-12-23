@@ -1,7 +1,7 @@
 """Kill the Headline: five checks on three invented headlines, computed from the teaching data.
 
-Every number in the game comes from here. ``build_game`` returns plain dicts: the web page embeds
-them as JSON (``scripts/build_headline_page.py``). The headlines are fiction.
+Every number about the fly comes from here; the practice round is made up. ``build_game`` returns
+plain dicts, which ``scripts/build_headline_page.py`` embeds in the web page as JSON.
 
 Hand-picked: the headlines, the word choices, the reasons given for each choice, and the 1 % link
 filter (the course's notebook 3 uses it). Whether a word is fair is decided by a rule on the
@@ -16,14 +16,14 @@ from flyconn.uncertainty import sample_signs
 
 THRESHOLDS = (1, 5, 10, 20)
 LINK_FRACTION = 0.01  # a link counts if it is >= 1 % of the receiving neuron's input
-LOOSE_FRACTION = 0.005
 DRAWS, SEED = 2000, 0
+# the reusable name of each check, for the claim card
 CHECKS = {
-    "threshold": ("Drop the weak links", "Does it survive if tiny connections don't count?"),
-    "sign": ("Push or brake?", "Do these cells excite or quiet the next one?"),
-    "routes": ("Trace the routes", "Which ways through the wiring are there?"),
-    "neighbours": ("Try other cells", "Would different cells pass the same test?"),
-    "label": ("Read the small print", "What was measured, and what was guessed?"),
+    "threshold": "Drop the weak links",
+    "sign": "Push or brake",
+    "routes": "Trace the routes",
+    "neighbours": "Try other cells",
+    "label": "Read the small print",
 }
 
 
@@ -115,106 +115,176 @@ def route_picture(ev, paths):
     return {"kind": "routes", "routes": sorted(out, key=lambda r: -r["share"])}
 
 
+def check(ask, tests, line, holds, plain, finding="", chart=None):
+    """One check. ``line`` is the headline line it tests, or None if it tests none of them.
+
+    ``holds``: does the original wording of that line survive this check? None = tests nothing.
+    """
+    return {
+        "ask": ask,
+        "tests": tests,
+        "line": line,
+        "holds": None if line is None else bool(holds),
+        "plain": plain,
+        "finding": finding,
+        "chart": chart,
+    }
+
+
+def practice() -> dict:
+    """The warm-up. Its story and its evidence are made up, and the page says so."""
+    return {
+        "id": "practice",
+        "practice": True,
+        "budget": 1,
+        "story": "A reporter hands you this. You only have time for one check.",
+        "slots": [
+            [
+                word("Everyone in town", "too strong", "Only nine customers were asked."),
+                word("Every customer we asked", "fair", "Nine were asked, and all nine love it."),
+                word("Nobody in town", "wrong", "Nine people said they love it."),
+            ],
+            [word("loves", "fair", "")],
+            [word("the new café", "fair", "")],
+        ],
+        "checks": {
+            "who": check(
+                "Who was asked?",
+                "everyone in town",
+                0,
+                False,
+                "Nine customers, all sitting in the café. That is not everyone in town.",
+            ),
+            "new": check(
+                "Is the café really new?",
+                "new",
+                2,
+                True,
+                "Yes, it opened last week. “New” is fine.",
+            ),
+        },
+    }
+
+
 def hunger_switch(ev: Evidence) -> dict:
     cell = "GNG232"
     p = ev.paths(ev.sugar)
     has = p["relays"].map(lambda r: cell in r)
     pic = route_picture(ev, p)
-    n_routes = len(pic["routes"])
+    others = len(pic["routes"]) - 1
     kept = []
     for k in THRESHOLDS:
         q = ev.paths(ev.sugar, k)
         kept.append((k, int(q["relays"].map(lambda r: cell in r).sum())))
-    own = p[has]
-    tail = ev.push_share(own, start=1)
+    tail = ev.push_share(p[has], start=1)
     out = ev.e[ev.e["pre"].isin(ev.sugar)]
     out = out.assign(post_type=out["post"].map(ev.type_of))
     out = out[(out["post_type"] != "") & ~out["post_type"].str.startswith("LB3")]
     partners = out.groupby("post_type")["weight"].sum().sort_values(ascending=False)
     rank = list(partners.index).index(cell) + 1
     top = [t for t in partners.index[:4] if t != cell] + [cell]
-    loose = ev.paths(ev.sugar, fraction=LOOSE_FRACTION)
-    n_loose = len({r for relays in loose["relays"] for r in relays})
     state_cols = [c for c in ev.n.columns if any(w in c for w in ("hung", "fed", "starv", "state"))]
     return {
         "id": "hunger-switch",
-        "story": f"The story is about {cell}, a pair of brain cells between the sugar sensors on "
-        "the fly's tongue and MN9, a neuron that moves its mouth.",
+        "story": "It's about one pair of cells in a fly's brain. They sit between its tongue and "
+        "its mouth.",
         "slots": [
+            [word("Scientists find", "fair", "")],
             [
                 word(
-                    "Scientists find the fly's",
-                    judge(n_routes == 1),
-                    f"There are {n_routes} strong short routes from sugar to mouth. {cell} is on "
-                    "one of them.",
+                    "the fly's only",
+                    judge(others == 0),
+                    f"There are {others} other strong ways from tongue to mouth.",
                 ),
                 word(
-                    "Scientists find a",
-                    judge(n_routes > 1, "too weak"),
-                    f"{cell} is on one of {n_routes} strong short routes.",
+                    "a",
+                    judge(others > 0, "too weak"),
+                    f"It is one of {others + 1} strong ways from tongue to mouth.",
                 ),
                 word(
-                    "Scientists hint at a",
+                    "a possible",
                     judge(kept[2][1] == 0, "too weak"),
-                    f"The links were counted, and {kept[2][1]} of {kept[0][1]} paths survive at "
-                    "10 synapses. You can say “find”.",
+                    "The connection was counted, not guessed. No “possible” needed.",
                 ),
             ],
             [
                 word(
                     "hunger",
                     judge(bool(state_cols)),
-                    "This map is one fly, frozen. Nothing in it says hungry or fed.",
+                    "The map can't tell a hungry fly from a full one.",
                 ),
-                word("sugar-to-mouth", "fair", "That is where the traced routes start and end."),
+                word("sugar-to-mouth", "fair", "That is where the wiring starts and ends."),
                 word("sleep", "wrong", "Nobody looked at sleep."),
             ],
             [
                 word(
                     "switch",
                     "too strong",
-                    "A switch turns something on and off. Wiring shows a connection, "
-                    "not what happens when you flip it.",
+                    "A switch turns things on and off. The map only shows a connection.",
                 ),
-                word("relay", "fair", "It receives from one end and connects on to the other."),
-                word("mystery", "too weak", "You traced exactly where it sits."),
+                word("link", "fair", "It connects one end to the other. That much is there."),
+                word("mystery", "too weak", "You know exactly where it sits."),
             ],
         ],
-        "backs": [["routes", "neighbours", "threshold"], ["label"], ["label", "sign"]],
         "checks": {
-            "threshold": {
-                "finding": f"{cell} carries {kept[0][1]} strong paths from sugar cells to mouth. "
-                f"Counting only links of 10 synapses or more, {kept[2][1]} are left.",
-                "chart": bars([(f"{k}+ synapses", v, str(v), False) for k, v in kept], "paths"),
-            },
-            "sign": {
-                "finding": f"From {cell} onward, the wiring pushes the mouth neuron in "
-                f"{tail:.0%} of possible sign maps. These signs look steady.",
-                "chart": dots(tail),
-            },
-            "routes": {
-                "finding": f"{n_routes} strong routes run from sugar to mouth. {cell} is on one. "
-                f"Take it away and {int((~has).sum())} of {len(p)} paths remain.",
-                "chart": pic | {"focus": cell},
-            },
-            "neighbours": {
-                "finding": f"{cell} is only number {rank} among the cell types sugar cells talk "
-                f"to. Allow slightly weaker links and {n_loose} cell types sit on a route.",
-                "chart": bars(
-                    [(t, partners[t], f"{partners[t]:,}", t == cell) for t in top], "synapses"
-                ),
-            },
-            "label": {
-                "finding": f"The map has {len(ev.n.columns) - 1} facts per neuron. "
-                f"{'None' if not state_cols else len(state_cols)} of them is about hunger.",
-                "chart": facts(
-                    (True, "Synapses counted in images of a real brain"),
+            "routes": check(
+                "Is there another way round?",
+                "only",
+                1,
+                others == 0,
+                f"Yes, {others} more. Without these cells, sugar can still reach the mouth.",
+                f"The cells in the story are called {cell}. Remove them and "
+                f"{int((~has).sum())} of {len(p)} strong paths remain. The mouth cell is MN9.",
+                pic | {"focus": cell},
+            ),
+            "label": check(
+                "Does the map know about hunger?",
+                "hunger",
+                2,
+                bool(state_cols),
+                "No. It is a map of one fly's wiring. Nothing in it says hungry or full.",
+                f"What the map records about each cell ({len(ev.n.columns) - 1} entries), and "
+                "what it doesn't:",
+                facts(
+                    (True, "Connections, counted in images of a real brain"),
                     (True, "Cell type and position"),
-                    (bool(state_cols), "Whether the fly was hungry"),
-                    (False, "Activity: the brain was not alive when imaged"),
-                    (False, "More than one fly"),
+                    (bool(state_cols), "whether the fly was hungry"),
+                    (False, "the brain at work (it was not alive when imaged)"),
+                    (False, "more than one fly"),
                 ),
-            },
+            ),
+            "sign": check(
+                "Does it turn the mouth on?",
+                "switch",
+                3,
+                False,
+                "It probably pushes the mouth to move. But a push is not an on/off switch, and "
+                "nobody watched it work.",
+                "A cell can push the next one or brake it, depending on its chemical. A computer "
+                "guessed the chemicals, with odds. Roll those odds "
+                f"{DRAWS:,} times: from {cell} on, it is a push in {tail:.0%}.",
+                dots(tail),
+            ),
+            "threshold": check(
+                "Is the connection a fluke?",
+                "find",
+                0,
+                kept[2][1] > kept[0][1] / 2,
+                "No. Most of it is still there when you ignore tiny connections. “Find” is fine.",
+                f"Paths from sugar cells to the mouth cell through {cell}, counting only "
+                "connections with at least this many contact points (synapses):",
+                bars([(f"{k} or more", v, str(v), False) for k, v in kept], "paths"),
+            ),
+            "neighbours": check(
+                "Are these sugar's favourite cells?",
+                "only",
+                1,
+                rank == 1,
+                f"No. The sugar cells connect more strongly to {rank - 1} other kinds of cell.",
+                f"Contact points (synapses) from the sugar cells onto each kind. {cell} is the "
+                "one in the story.",
+                bars([(t, partners[t], f"{partners[t]:,}", t == cell) for t in top], "synapses"),
+            ),
         },
     }
 
@@ -224,106 +294,128 @@ def eat_button(ev: Evidence) -> dict:
     kept = [(k, len(ev.paths(ev.sugar, k))) for k in THRESHOLDS]
     push = ev.push_share(p)
     pic = route_picture(ev, p)
+    ups = sum(r["push"] >= 50 for r in pic["routes"])
+    downs = len(pic["routes"]) - ups
     water = ev.paths(ev.water)
     on_path = sorted({nid for path in p["path"] for nid in path})
     known = ev.known(on_path)
     return {
         "id": "eat-button",
-        "story": "The story follows the wiring from the sugar sensors on the fly's tongue to MN9, "
-        "a neuron that moves its mouth.",
+        "story": "The “eat button” is a cell that moves the fly's mouth. Sugar is tasted by cells "
+        "on its tongue.",
         "slots": [
             [
                 word(
                     "Brain map proves",
                     "too strong",
-                    "One map of one fly. It can show a connection, but “proves” is a big word.",
+                    "One map, one fly, and part of it is guesswork. Not proof.",
                 ),
-                word("Brain map shows", "fair", "The links were counted, so the map shows them."),
+                word("Brain map shows", "fair", "The connections were counted. It shows them."),
                 word(
                     "Brain map fails to show",
                     judge(len(p) == 0, "wrong"),
-                    f"It does show them: {len(p)} strong paths.",
+                    "It does show a way through.",
                 ),
             ],
             [
                 word(
                     "sugar",
                     judge(len(p) > 5 * len(water)),
-                    f"{len(p)} strong paths start at sugar-type cells, {len(water)} at "
-                    "water-type cells.",
+                    f"Sugar cells have {len(p)} strong paths to the mouth. Water cells have "
+                    f"{len(water)}.",
                 ),
                 word(
                     "any taste",
                     judge(len(water) > len(p) / 2),
-                    f"Only {len(water)} strong paths start at water-type cells, against "
-                    f"{len(p)} for sugar-type.",
+                    f"Water cells barely connect: {len(water)} strong paths, against {len(p)}.",
                 ),
-                word("the smell of sugar", "wrong", "These are taste cells, not smell cells."),
+                word("the smell of sugar", "wrong", "These cells taste. They don't smell."),
             ],
             [
                 word(
                     "presses",
                     judge(push > 0.9),
-                    f"The push wins in only {push:.0%} of possible sign maps. "
-                    "This map can't tell a push from a brake.",
+                    "The map can't tell whether sugar pushes the button or holds it back.",
                 ),
                 word(
                     "can reach",
                     judge(len(p) > 0, "wrong"),
-                    "A path is a way through. It doesn't say what the signal does there.",
+                    "There is a way through. What the signal does there is unknown.",
                 ),
                 word(
                     "jams",
                     judge(push < 0.1, "wrong"),
-                    f"The brake wins in only {1 - push:.0%} of possible sign maps.",
+                    "The map can't tell whether sugar pushes the button or holds it back.",
                 ),
             ],
             [word("the fly's “eat” button", "fair", "")],
         ],
-        "backs": [
-            ["threshold", "routes", "label"],
-            ["neighbours"],
-            ["sign", "label", "routes"],
-            [],
-        ],
         "checks": {
-            "threshold": {
-                "finding": f"{kept[0][1]} strong paths link sugar cells to the mouth neuron. "
-                f"Counting only links of 10 synapses or more, {kept[2][1]} are left.",
-                "chart": bars([(f"{k}+ synapses", v, str(v), False) for k, v in kept], "paths"),
-            },
-            "sign": {
-                "finding": f"Each cell's chemical is a guess with odds. Roll those odds "
-                f"{DRAWS:,} times: the push beats the brake in {push:.0%}.",
-                "chart": dots(push),
-            },
-            "routes": {
-                "finding": f"{len(pic['routes'])} strong routes, and they disagree: "
-                f"{sum(r['push'] >= 50 for r in pic['routes'])} probably passes the signal on, "
-                f"{sum(r['push'] < 50 for r in pic['routes'])} probably flip it.",
-                "chart": pic,
-            },
-            "neighbours": {
-                "finding": f"Same test, different cells: water-type taste cells have "
-                f"{len(water)} strong paths. Sugar-type cells have {len(p)}.",
-                "chart": bars(
+            "sign": check(
+                "Does sugar push, or hold back?",
+                "presses",
+                2,
+                push > 0.9,
+                f"Can't tell. The best guesses say push {push:.0%} of the time. "
+                "That is close to a coin flip.",
+                "A cell can push the next one or brake it, depending on its chemical. A computer "
+                f"guessed the chemicals, with odds. Roll those odds {DRAWS:,} times:",
+                dots(push),
+            ),
+            "neighbours": check(
+                "Would water do the same?",
+                "sugar",
+                1,
+                len(p) > 5 * len(water),
+                f"Hardly. Water cells have {len(water)} strong paths to the mouth, sugar cells "
+                f"{len(p)}. “Sugar” is fine.",
+                "Strong paths to the mouth cell (MN9). The cells were named sugar or water from "
+                "their wiring, not by tasting tests.",
+                bars(
                     [
-                        (f"Sugar-type, {len(ev.sugar)} cells", len(p), str(len(p)), True),
-                        (f"Water-type, {len(ev.water)} cells", len(water), str(len(water)), False),
+                        (f"Sugar, {len(ev.sugar)} cells", len(p), str(len(p)), True),
+                        (f"Water, {len(ev.water)} cells", len(water), str(len(water)), False),
                     ],
                     "paths",
                 ),
-            },
-            "label": {
-                "finding": f"{len(on_path)} neurons sit on these paths. The chemical they release "
-                f"was measured in {known or 'none'} of them.",
-                "chart": facts(
-                    (True, "Synapses counted in images of a real brain"),
-                    (known == len(on_path), "Chemical measured (a computer guessed it)"),
-                    (False, "“Sugar” cells tested with sugar (named from their wiring)"),
-                    (False, "Activity: the brain was not alive when imaged"),
+            ),
+            "label": check(
+                "How much was measured?",
+                "proves",
+                0,
+                False,
+                "The connections were. What they do was only guessed, and it is one fly.",
+                f"{len(on_path)} cells sit on these paths. The chemical they release was "
+                f"measured in {known or 'none'} of them.",
+                facts(
+                    (True, "Connections, counted in images of a real brain"),
+                    (known == len(on_path), "the cells' chemicals (a computer guessed them)"),
+                    (False, "the brain at work (it was not alive when imaged)"),
+                    (False, "more than one fly"),
                 ),
-            },
+            ),
+            "routes": check(
+                "Do all the routes agree?",
+                "presses",
+                2,
+                downs == 0,
+                f"No. {ups} of the {ups + downs} strong routes probably passes sugar's signal "
+                f"on. The other {downs} probably flip it.",
+                "The strong routes from the sugar cells to the mouth cell (MN9). The boxes are "
+                "the cells in between.",
+                pic,
+            ),
+            "threshold": check(
+                "Does the wiring really get there?",
+                "the “eat” button",
+                3,
+                kept[2][1] > kept[0][1] / 2,
+                "Yes. Most paths are still there when you ignore tiny connections. "
+                "That part is fine.",
+                "Paths from sugar cells to the mouth cell, counting only connections with at "
+                "least this many contact points (synapses):",
+                bars([(f"{k} or more", v, str(v), False) for k, v in kept], "paths"),
+            ),
         },
         "coda": "Flies do stick out their mouths for sugar; other experiments show that. "
         "The headline may well be right. This map just isn't the proof.",
@@ -332,6 +424,7 @@ def eat_button(ev: Evidence) -> dict:
 
 def taste_talk(ev: Evidence) -> dict:
     taste = set(ev.taste)
+    n = len(taste)
     out = ev.e[ev.e["pre"].isin(taste) & (ev.e["pre"] != ev.e["post"])]
     inside = out[out["post"].isin(taste)]
     share = inside["weight"].sum() / out["weight"].sum()
@@ -339,35 +432,29 @@ def taste_talk(ev: Evidence) -> dict:
     for k in THRESHOLDS:
         q = inside[inside["weight"] >= k]
         kept.append((k, len(set(q["pre"]) | set(q["post"]))))
-    names = {
-        "LB3a": "Water-type a",
-        "LB3b": "Water-type b",
-        "LB3c": "Sugar-type c",
-        "LB3d": "Sugar-type d",
-    }
+    names = {"LB3a": "Water a", "LB3b": "Water b", "LB3c": "Sugar c", "LB3d": "Sugar d"}
     groups = []
     for t, name in names.items():
         o = out[out["pre"].isin(ev.ids(t))]
         s = o.loc[o["post"].isin(taste), "weight"].sum() / o["weight"].sum()
-        groups.append((name, 100 * s, f"{s:.0%}", False))
-    own_glu = ev.n.loc[ev.n["neuron_id"].isin(taste)]
-    top = own_glu[[c for c in ev.n.columns if c.startswith("nt_p_")]].max(axis=1).mean()
-    n = len(taste)
+        groups.append((f"{name} ({t})", 100 * s, f"{s:.0%}", False))
+    rows = ev.n[ev.n["neuron_id"].isin(taste)]
+    top = rows[[c for c in ev.n.columns if c.startswith("nt_p_")]].max(axis=1).mean()
     return {
         "id": "taste-talk",
-        "story": f"The story is about {n} taste cells on the fly's tongue, each sending its own "
-        "wire into the brain.",
+        "story": f"It's about {n} cells on a fly's tongue. Each one sends its own wire to the "
+        "brain.",
         "slots": [
             [
                 word(
                     "Fly's taste cells",
                     judge(kept[0][1] > 0.9 * n),
-                    f"{kept[0][1]} of the {n} cells have a link to another one.",
+                    f"{kept[0][1]} of the {n} cells are connected to another one.",
                 ),
                 word(
                     "A few of the fly's taste cells",
                     judge(kept[0][1] < n / 4, "too weak"),
-                    f"It is {kept[0][1]} of {n} cells, not a few.",
+                    f"It is {kept[0][1]} of {n} cells. Not a few.",
                 ),
                 word("All animals' taste cells", "too strong", "One fly was mapped."),
             ],
@@ -375,92 +462,118 @@ def taste_talk(ev: Evidence) -> dict:
                 word(
                     "are wired",
                     judge(kept[2][1] > n / 2),
-                    f"{kept[2][1]} cells keep a link even at 10 synapses or more.",
+                    f"The wiring was counted. {kept[2][1]} cells have a solid connection.",
                 ),
                 word(
                     "might be wired",
                     judge(kept[2][1] < n / 2, "too weak"),
-                    f"The links were counted, and {kept[2][1]} cells keep one at 10 synapses or "
-                    "more. No “might” needed.",
+                    "The wiring was counted, not guessed. No “might” needed.",
                 ),
                 word(
                     "send flavours",
                     "too strong",
-                    "Wiring shows a line between cells, not what is said on it.",
+                    "The map shows a wire between cells, not what is said on it.",
                 ),
             ],
             [
                 word(
                     "to each other",
                     judge(len(inside) > 0, "wrong"),
-                    f"{len(inside):,} direct links run between them.",
+                    f"{len(inside):,} direct connections run between them.",
                 ),
                 word(
                     "only to each other",
                     judge(share > 0.95),
-                    f"Just {share:.0%} of their output goes to each other.",
+                    f"Only {share:.0%} of their output goes to each other.",
                 ),
             ],
         ],
-        "backs": [
-            ["threshold", "neighbours", "label"],
-            ["threshold", "label"],
-            ["routes", "neighbours"],
-        ],
         "checks": {
-            "threshold": {
-                "finding": f"{kept[0][1]} of {n} cells link to another taste cell. Counting only "
-                f"links of 10 synapses or more, {kept[2][1]} still do.",
-                "chart": bars(
-                    [(f"{k}+ synapses", v, f"{v}", False) for k, v in kept], f"cells, of {n}"
-                ),
-            },
-            "sign": {
-                "finding": "The best guess for each cell's chemical gets "
-                f"{top:.0%} of the vote on average. Shaky. But does this headline say push "
-                "or brake?",
-                "chart": bars(
+            "threshold": check(
+                "Is the wiring a fluke?",
+                "are wired",
+                1,
+                kept[2][1] > n / 2,
+                f"No. {kept[2][1]} of the {n} cells have a solid connection to another one. "
+                "“Are wired” is fine.",
+                "Taste cells connected to another taste cell, counting only connections with at "
+                "least this many contact points (synapses):",
+                bars([(f"{k} or more", v, str(v), False) for k, v in kept], f"cells, of {n}"),
+            ),
+            "neighbours": check(
+                "Is it just one odd group?",
+                "fly's taste cells",
+                0,
+                min(g[1] for g in groups) > 5,
+                "No. All four groups of these taste cells do it. That part is fine.",
+                "Share of each group's output that goes to other taste cells:",
+                bars(groups, "of output"),
+            ),
+            "sign": check(
+                "Do they push or hold back?",
+                "push or brake",
+                None,
+                None,
+                "The headline never says push or brake. This check tested nothing you need.",
+                "And the map is shaky on it: the best guess for each cell's chemical gets "
+                f"{top:.0%} of the vote on average.",
+                bars(
                     [
                         ("Best guess", 100 * top, f"{top:.0%}", True),
                         ("Other guesses", 100 * (1 - top), f"{1 - top:.0%}", False),
                     ],
                     "of the vote",
                 ),
-            },
-            "routes": {
-                "finding": f"No detour needed: {len(inside):,} direct links join taste cells. "
-                f"They carry {share:.0%} of the cells' output; the rest goes elsewhere.",
-                "chart": bars(
+            ),
+            "routes": check(
+                "Do they connect directly?",
+                "to each other",
+                2,
+                len(inside) > 0,
+                f"Yes, {len(inside):,} times, with nothing in between. “To each other” is fine.",
+                "Where the taste cells' output goes:",
+                bars(
                     [
                         ("To each other", 100 * share, f"{share:.0%}", True),
-                        ("To everyone else", 100 * (1 - share), f"{1 - share:.0%}", False),
+                        ("Elsewhere", 100 * (1 - share), f"{1 - share:.0%}", False),
                     ],
                     "of output synapses",
                 ),
-            },
-            "neighbours": {
-                "finding": "Every group does it. Each sends "
-                f"{min(g[1] for g in groups):.0f} to {max(g[1] for g in groups):.0f} % of its "
-                "output to other taste cells.",
-                "chart": bars(groups, "of output to taste cells"),
-            },
-            "label": {
-                "finding": "The claim is about connections, and connections are what was counted.",
-                "chart": facts(
-                    (True, "Synapses counted in images of a real brain"),
-                    (True, "Which cell connects to which"),
-                    (False, "What the cells tell each other"),
-                    (False, "More than one fly"),
+            ),
+            "label": check(
+                "Was the wiring measured?",
+                "are wired",
+                1,
+                True,
+                "Yes. Connections are the one thing this map really counts. “Are wired” is fine.",
+                "What the map has, and what it doesn't:",
+                facts(
+                    (True, "Connections, counted in images of a real brain"),
+                    (False, "what the cells tell each other"),
+                    (False, "more than one fly"),
                 ),
-            },
+            ),
         },
     }
 
 
+def verify(headline: dict) -> None:
+    """A check may only fail a line whose original wording is judged unfair, and vice versa."""
+    for key, c in headline["checks"].items():
+        if c["line"] is not None:
+            fair = headline["slots"][c["line"]][0]["verdict"] == "fair"
+            if c["holds"] != fair:
+                raise ValueError(f"{headline['id']}/{key}: check and word verdict disagree")
+
+
 def build_game(store) -> dict:
     ev = Evidence(store)
+    headlines = [practice(), hunger_switch(ev), eat_button(ev), taste_talk(ev)]
+    for h in headlines:
+        h.setdefault("budget", 3)
+        verify(h)
     return {
-        "checks": {k: {"name": a, "ask": b} for k, (a, b) in CHECKS.items()},
-        "headlines": [hunger_switch(ev), eat_button(ev), taste_talk(ev)],
+        "checks": CHECKS,
+        "headlines": headlines,
         "method": {"link_percent": 100 * LINK_FRACTION, "draws": DRAWS, "seed": SEED},
     }
