@@ -91,3 +91,15 @@ be translated later. Recorded in `PLAN.md` under "Owner decisions".
   - Not yet run on real Colab; notebooks 3–4 take about 10 s each locally.
   - PR awaits owner review.
 - **Next:** M2 notebooks 5–7 (simulation and controls), sized for free Colab.
+
+## 2026-12-23: Kill the Headline, rough version (branch `feat/kill-the-headline`)
+
+- **Done:**
+  - Notebook 4 no longer says every transmitter in the dataset is a prediction. 85,484 of 166,700
+    neurons have `nt_known`; none of the 41 neurons on notebook 4's paths do, and a cell now shows
+    and asserts it. Same fix in notebook 1's goals and `course_utils.PREDICTED_NT`.
+  - `docs/kill-the-headline.html`: three invented headlines (one true), five checks, three to spend.
+    Numbers come from `notebooks/headline_checks.py`; rebuild with
+    `uv run python scripts/build_headline_page.py`. Design: `docs/kill-the-headline-design.md`.
+- **Open:** Gate A (the owner plays it); then the Colab notebook, claim checklist, tests for
+  `headline_checks.py`, and an independent review. Notebooks 3–4 still not run on real Colab.
