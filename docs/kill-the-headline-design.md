@@ -1,6 +1,6 @@
 # Kill the Headline: design
 
-**Hook.** "SCIENTISTS FIND THE FLY'S HUNGER SWITCH. You have three checks."
+**Hook.** "SCIENTISTS FIND THE FLY'S ONLY HUNGER SWITCH." Tap the part you don't believe.
 
 **What the player does.** One line says what this is and why it matters; one instruction sits under
 it. A small "I know this field" link skips the café and opens the first
@@ -17,9 +17,18 @@ and asked for it to be less confusing, and for an A/B test with simulated player
 **A/B test (2026-12-23, six simulated players, three per version).** A = three checks per headline,
 B = no limit. Clear: A 6, 8, 8; B 7, 8, 8. Fun: 6 from all six. That is no real difference, and
 simulated players cannot show whether people enjoy it. The limit was dropped because it is one rule
-fewer, and one player was failed on a word they had no check left to test. A headline now counts as
-right first time only if every changeable part was checked. All six also stumbled on "a possible",
+fewer, and one player was failed on a word they had no check left to test. All six also stumbled on "a possible",
 marked wrong for being careful; it is gone.
+
+**Full playtest (2026-12-23, two simulated players).** Reports are in `playtests/`. What changed:
+
+- A true sentence is never marked wrong. Choices that only made sense together ("fails to show") are
+  gone, and a timid but true wording is accepted with "you could say more". A test lists every true
+  sentence out of the 75 possible ones.
+- After a wrong print, each wrong part keeps its reason and its replacement words.
+- The ending gives three questions to ask of any headline, and the player can start over.
+- Cell-type codes, sign models and filter details appear only on the expert route.
+- Numbers now say what they count: 16% is of output onto identified neurons (5.4% of all output).
 
 **What a second go teaches.** Same data, different decisive check:
 
@@ -29,7 +38,7 @@ marked wrong for being careful; it is gone.
 | Brain map proves sugar presses the eat button | "proves", "presses" | push or brake |
 | Fly's taste cells are wired to each other | nothing: it is true | each part holds when checked; push or brake turns out not to matter |
 
-Weakening the true headline loses points, just as overclaiming does.
+Weakening the true headline is accepted, with a note that the evidence allows more.
 
 **What a professional keeps.** A claim checklist (five questions, any connectome claim) and a claim
 card: original, corrected claim, evidence, checks *not* run, data, filter and seed. Stage 4 adds a
@@ -43,9 +52,10 @@ self-contained page. No number is typed into the page.
 
 - Headlines read as real news: labelled as invented on the page and on the card; no outlet or person.
 - "Sugar cells" (`LB3c`, `LB3d`) are named from wiring, not recordings: said in the small print.
-- "57 % push" is not a probability that sugar makes a fly eat. It is the share of 2,000 sampled sign
+- "57% push" (80% with flyconn's other sign model) is not a probability that sugar makes a fly eat. It is the share of 2,000 sampled sign
   maps, with neurons sampled independently. Flies do extend the proboscis to sugar; the page says so.
 - A "strong path" depends on a hand-picked filter (every link at least 1 % of the receiver's input,
-  3 hops at most): shown under "How this was made".
+  3 hops at most). At 1.5% one sugar-to-mouth route is left, at 1% three, at 0.75% thirteen: shown
+  behind "Show the numbers" and under "How this was made".
 - Which words count as fair: rules on the data where possible, my judgement for words like
   "switch". Headlines and options were written after seeing the results. The page says both.

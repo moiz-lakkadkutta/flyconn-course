@@ -107,5 +107,8 @@ be translated later. Recorded in `PLAN.md` under "Owner decisions".
   A/B test with six simulated players: no real difference between three checks and no limit, so the
   limit went. Fixed from their reports: print before checking, an unfair choice, lost progress on
   reload, keyboard focus, double clicks, and wording two "researcher" players objected to.
-- **Open:** Gate A again (the owner replays it); then the Colab notebook, claim checklist, tests for
-  `headline_checks.py`, and an independent review. Notebooks 3–4 still not run on real Colab.
+- **Full playtest** (two simulated players, `playtests/`): fixed misdescribed numbers, true sentences
+  marked wrong, reasons vanishing after a wrong print, and a flat ending. New
+  `tests/test_headline_checks.py` holds the verdict for all 75 possible headlines.
+- **Open:** Gate A again (the owner replays it); then the Colab notebook, claim checklist, and an
+  independent review. Notebooks 3–4 still not run on real Colab.

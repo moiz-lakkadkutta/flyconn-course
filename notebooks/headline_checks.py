@@ -6,6 +6,11 @@ plain dicts, which ``scripts/build_headline_page.py`` embeds in the web page as 
 Hand-picked: the headlines, the word choices, the reasons given for each choice, and the 1 % link
 filter (the course's notebook 3 uses it). Whether a word is fair is decided by a rule on the
 computed numbers wherever the data can decide it.
+
+The words of a headline are judged one line at a time, so the choices are picked such that a
+headline is true exactly when each of its lines is. The true ones are
+listed in ``tests/test_headline_checks.py``. A true but needlessly timid wording ("too weak")
+counts as true.
 """
 
 from __future__ import annotations
@@ -16,6 +21,7 @@ from flyconn.uncertainty import sample_signs
 
 THRESHOLDS = (1, 5, 10, 20)
 LINK_FRACTION = 0.01  # a link counts if it is >= 1 % of the receiving neuron's input
+STRICT, LOOSE = 0.015, 0.0075  # two other cuts, to show how much the choice matters
 DRAWS, SEED = 2000, 0
 # the reusable name of each check, for the claim card
 CHECKS = {
@@ -36,7 +42,11 @@ class Evidence:
         self.ct = self.n["cell_type"].fillna("")
         self.type_of = dict(zip(self.n["neuron_id"], self.ct, strict=True))
         self.m = ConnectivityMatrix.from_store(store, min_weight=1)
-        self.draws = np.stack(list(sample_signs(self.m.meta, DRAWS, seed=SEED)))
+        # two ways to turn the transmitter predictions into odds; notebook 4 compares them
+        self.draws, self.draws_other = (
+            np.stack(list(sample_signs(self.m.meta, DRAWS, seed=SEED, model=model)))
+            for model in ("probabilities", "confidence")
+        )
         self.sugar = self.ids("LB3c", "LB3d")
         self.water = self.ids("LB3a", "LB3b")
         self.taste = self.n.loc[self.ct.str.startswith("LB3"), "neuron_id"].tolist()
@@ -58,15 +68,20 @@ class Evidence:
         p["relays"] = [tuple(str(x) for x in labels[1:-1]) for labels in p["labels"]]
         return p
 
-    def push_share(self, paths, start: int = 0) -> float:
+    def routes_at(self, fraction) -> int:
+        """How many sugar-to-mouth routes survive this cut on connection strength."""
+        return self.paths(self.sugar, fraction=fraction)["relays"].nunique()
+
+    def push_share(self, paths, start: int = 0, draws=None) -> float:
         """Share of sign draws in which the strength-weighted sum of path signs is positive.
 
         ``start=1`` leaves out the first sender (the taste neuron).
         """
+        draws = self.draws if draws is None else draws
         net = np.zeros(DRAWS)
         for path, strength in zip(paths["path"], paths["strength"], strict=True):
             idx = self.m.index_of(np.asarray(path[start:-1]))
-            net += self.draws[:, idx].prod(axis=1) * strength
+            net += draws[:, idx].prod(axis=1) * strength
         return float((net > 0).mean())
 
     def known(self, ids) -> int:
@@ -78,7 +93,8 @@ def bars(rows, unit=""):
         "kind": "bars",
         "unit": unit,
         "rows": [
-            {"label": str(a), "value": float(v), "text": t, "hot": bool(h)} for a, v, t, h in rows
+            {"label": str(a), "value": float(v), "text": t, "hot": bool(h), "code": "".join(code)}
+            for a, v, t, h, *code in rows
         ],
     }
 
@@ -119,8 +135,11 @@ def route_picture(ev, paths):
     return {"kind": "routes", "routes": sorted(out, key=lambda r: -r["share"])}
 
 
-def check(ask, tests, line, holds, plain, finding="", chart=None):
+def check(ask, tests, line, holds, plain, finding="", chart=None, expert="", codes=False):
     """One check. ``line`` is the headline line it tests, or None if it tests none of them.
+
+    ``finding`` sits behind "Show the numbers". ``expert`` is added on the expert route, which also
+    shows the charts labelled with cell-type codes (``codes``).
 
     ``holds``: does the original wording of that line survive this check? None = tests nothing.
     """
@@ -132,6 +151,8 @@ def check(ask, tests, line, holds, plain, finding="", chart=None):
         "plain": plain,
         "finding": finding,
         "chart": chart,
+        "expert": expert,
+        "codes": codes,
     }
 
 
@@ -177,24 +198,30 @@ def hunger_switch(ev: Evidence) -> dict:
     pic = route_picture(ev, p)
     others = len(pic["routes"]) - 1
     brakes = sum(r["push"] < 50 for r in pic["routes"] if cell not in r["relays"])
+    strict, loose = ev.routes_at(STRICT), ev.routes_at(LOOSE)
+    pair = set(ev.ids(cell))
+    direct = ev.e["pre"].isin(pair) & ev.e["post"].isin(ev.mn9)
+    assert len(pair) == 2 and not direct.any()  # the story says "two cells", "no direct synapse"
     kept = []
     for k in THRESHOLDS:
         q = ev.paths(ev.sugar, k)
         kept.append((k, int(q["relays"].map(lambda r: cell in r).sum())))
     tail = ev.push_share(p[has], start=1)
+    tail_other = ev.push_share(p[has], start=1, draws=ev.draws_other)
     out = ev.e[ev.e["pre"].isin(ev.sugar)]
     out = out.assign(post_type=out["post"].map(ev.type_of))
-    out = out[(out["post_type"] != "") & ~out["post_type"].str.startswith("LB3")]
+    out = out[out["post_type"] != ""]
     partners = out.groupby("post_type")["weight"].sum().sort_values(ascending=False)
     rank = list(partners.index).index(cell) + 1
-    top = [t for t in partners.index[:4] if t != cell] + [cell]
+    top = list(partners.index[:rank])
     state_cols = [c for c in ev.n.columns if any(w in c for w in ("hung", "fed", "starv", "state"))]
     return {
         "id": "hunger-switch",
-        "story": "It's about one pair of cells in a fly's brain, on the wiring between its taste "
-        "of sugar and its mouth.",
+        "story": "Some cells on a fly's tongue probably taste sugar. Other cells move its mouth. "
+        "This headline is about two brain cells in between.",
         "expert": f"{cell} ({len(ev.ids(cell))} neurons) between sugar-type taste neurons (LB3c "
-        f"and LB3d, n = {len(ev.sugar)}) and the proboscis motor neuron MN9 (n = {len(ev.mn9)}).",
+        f"and LB3d, n = {len(ev.sugar)}) and the proboscis motor neuron MN9 (n = {len(ev.mn9)}). "
+        "Sugar and water types are named from their wiring.",
         "paths": True,
         "slots": [
             [word("Scientists find", "fair", "")],
@@ -209,7 +236,7 @@ def hunger_switch(ev: Evidence) -> dict:
                     judge(others > 0, "too weak"),
                     f"It is one of {others + 1} strong routes from sugar to mouth.",
                 ),
-                word("every fly's", "too strong", "Only one fly was mapped."),
+                word("every fly's", "too strong", "This map is of one fly."),
             ],
             [
                 word(
@@ -224,10 +251,10 @@ def hunger_switch(ev: Evidence) -> dict:
                 word(
                     "switch",
                     "too strong",
-                    "A switch turns things on and off. The map only shows a connection.",
+                    "A switch turns things on and off. The map only shows a route.",
                 ),
-                word("link", "fair", "It connects one end to the other. That much is there."),
-                word("mystery", "too weak", "You know exactly where it sits."),
+                word("route", "fair", "Follow the wiring cell by cell and you get there."),
+                word("wire", "wrong", "It is a chain of several cells, not one wire."),
             ],
         ],
         "checks": {
@@ -236,12 +263,18 @@ def hunger_switch(ev: Evidence) -> dict:
                 "only",
                 1,
                 others == 0,
-                f"Yes. {others} other strong routes run from sugar to mouth without these cells.",
-                f"The cells in the story are called {cell}; the mouth cell is MN9. A route is a "
-                f"chain of cell kinds. It holds many paths, cell to cell: {int((~has).sum())} "
-                f"of the {len(p)} paths avoid {cell}. Of the {others} other "
-                f"routes, {brakes} probably hold the mouth back.",
+                f"Yes. {others} other strong routes run from sugar to mouth without these "
+                "two cells.",
+                "What counts as strong is our choice: every connection must supply at least "
+                f"{LINK_FRACTION:.0%} of what the next cell receives. A stricter rule "
+                f"({STRICT:.1%}) leaves {strict} route. A looser one ({LOOSE:.2%}) gives {loose}. "
+                "The other routes are weaker, not absent.",
                 pic | {"focus": cell},
+                expert=f"The two cells are {cell}. They have no direct synapse onto MN9; the route "
+                f"continues through DNge080. {int((~has).sum())} of the {len(p)} cell-to-cell "
+                f"paths avoid {cell}. If the predicted transmitters are right, "
+                f"{brakes} of the other {others} routes would probably inhibit MN9.",
+                codes=True,
             ),
             "label": check(
                 "Does the map know about hunger?",
@@ -249,11 +282,10 @@ def hunger_switch(ev: Evidence) -> dict:
                 2,
                 bool(state_cols),
                 "No. It is a map of one fly's wiring. Nothing in it says hungry or full.",
-                f"What the map records about each cell ({len(ev.n.columns) - 1} entries), and "
-                "what it doesn't:",
+                "What the map records, and what it doesn't:",
                 facts(
                     (True, "Connections, counted in images of a real brain"),
-                    (True, "Cell type and position"),
+                    (True, "What kind of cell each one is"),
                     (bool(state_cols), "whether the fly was hungry"),
                     (False, "the brain at work (it was not alive when imaged)"),
                     (False, "more than one fly"),
@@ -264,13 +296,14 @@ def hunger_switch(ev: Evidence) -> dict:
                 "switch",
                 3,
                 False,
-                "It probably pushes the mouth to move. But a push is not an on/off switch, and "
-                "nobody watched it work.",
-                "A cell can push the next one or brake it, depending on its chemical. A computer "
-                "guessed the chemicals, with odds. Roll those odds "
-                f"{DRAWS:,} times: from the story's cells ({cell}) onward, it is a push in "
-                f"{tail:.0%}. The sugar cells' own chemical is left out here.",
+                "It may push the mouth's nerve cell, if a computer's guesses are right. But a push "
+                "is not an on/off switch, and nobody watched it work.",
+                "A nerve cell can push the next one or hold it back. Here a computer guessed "
+                f"which. We tried its guesses in {DRAWS:,} random versions, starting from the two "
+                f"cells in the story. It came out as a push in {tail:.0%} of them.",
                 dots(tail),
+                expert=f"From {cell} onward, the taste neurons' own sign left out. That is the "
+                f"“probabilities” sign model; the “confidence” model gives {tail_other:.0%}.",
             ),
             "threshold": check(
                 "Is the connection a fluke?",
@@ -278,19 +311,24 @@ def hunger_switch(ev: Evidence) -> dict:
                 0,
                 kept[2][1] > kept[0][1] / 2,
                 "No. Most of it is still there when you ignore tiny connections. “Find” is fine.",
-                f"Paths from sugar cells to the mouth cell through {cell}, counting only "
-                "connections with at least this many contact points (synapses):",
+                "Cell-to-cell paths from the sugar cells to the mouth through the two cells in the "
+                "story, counting only connections with at least this many contact points:",
                 bars([(f"{k} or more", v, str(v), False) for k, v in kept], "paths"),
+                expert="This varies the synapse count only, not the 1% cut, which matters more.",
             ),
             "neighbours": check(
                 "Do sugar cells talk mostly to these?",
                 "only",
                 1,
                 rank == 1,
-                f"No. Sugar cells have stronger connections to {rank - 1} other kinds of cell.",
-                f"Contact points (synapses) from the sugar cells onto each kind. {cell} is the "
-                "one in the story.",
+                f"No. {rank - 1} other kinds get stronger connections. Sugar cells themselves "
+                "are among them.",
+                "Counted in contact points, the spots where one cell signals to the next. The two "
+                f"cells in the story get {partners[cell]:,} from the sugar cells. The top "
+                f"kind gets {partners.iloc[0]:,}.",
                 bars([(t, partners[t], f"{partners[t]:,}", t == cell) for t in top], "synapses"),
+                expert="Identified cell types only. LB3c and LB3d are the sugar cells themselves.",
+                codes=True,
             ),
         },
     }
@@ -300,6 +338,7 @@ def eat_button(ev: Evidence) -> dict:
     p = ev.paths(ev.sugar)
     kept = [(k, len(ev.paths(ev.sugar, k))) for k in THRESHOLDS]
     push = ev.push_share(p)
+    push_other = ev.push_share(p, draws=ev.draws_other)
     pic = route_picture(ev, p)
     ups = sum(r["push"] >= 50 for r in pic["routes"])
     downs = len(pic["routes"]) - ups
@@ -311,20 +350,21 @@ def eat_button(ev: Evidence) -> dict:
         "story": "The “eat button” is our name for a nerve cell that moves the fly's mouth. Sugar "
         "is tasted by cells on its tongue.",
         "expert": f"Paths from sugar-type taste neurons (LB3c and LB3d, n = {len(ev.sugar)}) to "
-        f"the proboscis motor neuron MN9 (n = {len(ev.mn9)}), with predicted transmitter signs.",
+        f"the proboscis motor neuron MN9 (n = {len(ev.mn9)}), with predicted transmitter signs. "
+        "Sugar and water types are named from their wiring.",
         "paths": True,
         "slots": [
             [
                 word(
                     "Brain map proves",
                     "too strong",
-                    "One map, one fly, and part of it is guesswork. Not proof.",
+                    "One fly, and one way of counting. That shows it. It doesn't prove it.",
                 ),
                 word("Brain map shows", "fair", "The connections were counted. It shows them."),
                 word(
-                    "Brain map fails to show",
-                    judge(len(p) == 0, "wrong"),
-                    "It does show a way through.",
+                    "Brain map denies",
+                    "wrong",
+                    "The map doesn't rule anything like this out.",
                 ),
             ],
             [
@@ -336,25 +376,25 @@ def eat_button(ev: Evidence) -> dict:
                 ),
                 word(
                     "any taste",
-                    judge(len(water) > len(p) / 2),
-                    f"Water cells barely connect: {len(water)} strong paths, against {len(p)}.",
+                    "too strong",
+                    "We checked cells for sugar and water, not every taste.",
                 ),
                 word("the smell of sugar", "wrong", "These cells taste. They don't smell."),
             ],
             [
                 word(
                     "presses",
-                    judge(push > 0.9),
+                    judge(min(push, push_other) > 0.9),
                     "The map can't tell whether sugar pushes the button or holds it back.",
                 ),
                 word(
-                    "can reach",
+                    "has a route to",
                     judge(len(p) > 0, "wrong"),
-                    "There is a way through. What the signal does there is unknown.",
+                    "The wiring gets there. What the signal does there is unknown.",
                 ),
                 word(
-                    "jams",
-                    judge(push < 0.1, "wrong"),
+                    "blocks",
+                    judge(max(push, push_other) < 0.1),
                     "The map can't tell whether sugar pushes the button or holds it back.",
                 ),
             ],
@@ -365,22 +405,26 @@ def eat_button(ev: Evidence) -> dict:
                 "Does sugar push, or hold back?",
                 "presses",
                 2,
-                push > 0.9,
-                f"Can't tell. The best guesses say push {push:.0%} of the time. "
-                "That is close to a coin flip.",
-                "A cell can push the next one or brake it, depending on its chemical. A computer "
-                f"guessed the chemicals, with odds. Roll those odds {DRAWS:,} times:",
+                min(push, push_other) > 0.9,
+                "Can't tell. A computer had to guess, and its guesses disagree.",
+                "A nerve cell can push the next one or hold it back. Here a computer guessed "
+                f"which. We tried its guesses in {DRAWS:,} random versions: sugar pushed the "
+                f"button in {push:.0%} of them. A second way of using the guesses gives "
+                f"{push_other:.0%}.",
                 dots(push),
+                expert=f"Share of draws with a net positive path sum: {push:.0%} with the "
+                f"“probabilities” sign model, {push_other:.0%} with “confidence”.",
             ),
             "neighbours": check(
                 "Would water do the same?",
                 "sugar",
                 1,
                 len(p) > 5 * len(water),
-                f"Hardly. {len(ev.water)} water cells have {len(water)} strong paths to the mouth. "
-                f"{len(ev.sugar)} sugar cells have {len(p)}. “Sugar” is fine.",
-                "Strong paths to the mouth cell (MN9). One caution: the cells were named sugar or "
-                "water from their wiring, not by tasting tests, so this partly confirms itself.",
+                f"Barely. We found {len(p)} strong paths to the mouth from the sugar cells and "
+                f"{len(water)} from the water cells. “Sugar” is fine.",
+                "A path goes from cell to cell. Several paths can share one route. "
+                "One caution: the cells were named sugar or water from "
+                "their wiring, not by tasting tests, so this partly confirms itself.",
                 bars(
                     [
                         (f"Sugar, {len(ev.sugar)} cells", len(p), str(len(p)), True),
@@ -394,7 +438,7 @@ def eat_button(ev: Evidence) -> dict:
                 "proves",
                 0,
                 False,
-                "The connections were. What they do was only guessed, and it is one fly.",
+                "The connections were. What they do was only guessed, and this map is of one fly.",
                 f"{len(on_path)} cells sit on these paths. The chemical they release was "
                 f"measured in {known or 'none'} of them.",
                 facts(
@@ -409,11 +453,15 @@ def eat_button(ev: Evidence) -> dict:
                 "presses",
                 2,
                 downs == 0,
-                f"No. {ups} of the {ups + downs} strong routes probably passes sugar's signal "
-                f"on. The other {downs} probably flip it.",
-                "The strong routes from the sugar cells to the mouth cell (MN9). The boxes are "
-                "the cells in between.",
+                f"Probably not. If a computer's guesses are right, {ups} of the {ups + downs} "
+                f"strong routes passes sugar's signal on and {downs} flip it.",
+                f"With a stricter rule for “strong” ({STRICT:.1%} instead of "
+                f"{LINK_FRACTION:.0%}) there is {ev.routes_at(STRICT)} route. With a looser one "
+                f"({LOOSE:.2%}) there are {ev.routes_at(LOOSE)}.",
                 pic,
+                expert="Boxes are the cell types between LB3c/LB3d and MN9. Signs leave out the "
+                "taste neuron's own.",
+                codes=True,
             ),
             "threshold": check(
                 "Does the wiring really get there?",
@@ -422,8 +470,8 @@ def eat_button(ev: Evidence) -> dict:
                 kept[2][1] > kept[0][1] / 2,
                 "Yes. Most paths are still there when you ignore tiny connections. "
                 "That part is fine.",
-                "Paths from sugar cells to the mouth cell, counting only connections with at "
-                "least this many contact points (synapses):",
+                "Paths from sugar cells to the mouth, counting only connections with at least "
+                "this many contact points:",
                 bars([(f"{k} or more", v, str(v), False) for k, v in kept], "paths"),
             ),
         },
@@ -438,6 +486,8 @@ def taste_talk(ev: Evidence) -> dict:
     out = ev.e[ev.e["pre"].isin(taste) & (ev.e["pre"] != ev.e["post"])]
     inside = out[out["post"].isin(taste)]
     share = inside["weight"].sum() / out["weight"].sum()
+    every = ev.n.loc[ev.n["neuron_id"].isin(taste), "output_synapses_total"].sum()
+    share_all = inside["weight"].sum() / every  # output onto unidentified fragments included
     kept = []
     for k in THRESHOLDS:
         q = inside[inside["weight"] >= k]
@@ -447,40 +497,39 @@ def taste_talk(ev: Evidence) -> dict:
     for t, name in names.items():
         o = out[out["pre"].isin(ev.ids(t))]
         s = o.loc[o["post"].isin(taste), "weight"].sum() / o["weight"].sum()
-        groups.append((f"{name} ({t})", 100 * s, f"{s:.0%}", False))
+        groups.append((name, 100 * s, f"{s:.0%}", False, t))
     rows = ev.n[ev.n["neuron_id"].isin(taste)]
     top = rows[[c for c in ev.n.columns if c.startswith("nt_p_")]].max(axis=1).mean()
     return {
         "id": "taste-talk",
-        "story": f"It's about {n} cells on a fly's tongue. Each one sends its own wire to the "
-        "brain.",
+        "story": f"This one is about {n} taste cells on a fly's tongue. Each one sends its own "
+        "wire to the brain.",
         "expert": f"Direct connections among the labellar taste neurons LB3 and LB3a to LB3d "
-        f"(n = {n}).",
+        f"(n = {n}); a connection is 1 synapse or more. The page checks no other taste neurons.",
         "slots": [
             [
                 word(
                     "Fly's taste cells",
                     judge(kept[0][1] > 0.9 * n),
-                    f"{of_all(kept[0][1], n)} cells are connected to another one.",
+                    f"{of_all(kept[0][1], n)} cells we checked connect to another one.",
                 ),
                 word(
                     "A few of the fly's taste cells",
                     judge(kept[0][1] < n / 4, "too weak"),
-                    f"It is {kept[0][1]} of {n} cells. Not a few.",
+                    f"It is {kept[0][1]} of the {n} cells we checked.",
                 ),
-                word("All animals' taste cells", "too strong", "One fly was mapped."),
+                word("All animals' taste cells", "too strong", "This map is of one fly."),
             ],
             [
                 word(
                     "are wired",
                     judge(kept[2][1] > n / 2),
-                    f"The wiring was counted: {kept[0][1]} cells connect, {kept[2][1]} of them "
-                    "strongly.",
+                    "The connections were counted in images of a real brain.",
                 ),
                 word(
-                    "might be wired",
+                    "seem wired",
                     judge(kept[2][1] < n / 2, "too weak"),
-                    "The wiring was counted, not guessed. No “might” needed.",
+                    "The connections were counted, so you can say “are”.",
                 ),
                 word(
                     "send flavours",
@@ -497,7 +546,7 @@ def taste_talk(ev: Evidence) -> dict:
                 word(
                     "only to each other",
                     judge(share > 0.95),
-                    f"Only {share:.0%} of their output goes to each other.",
+                    "Most of the output we can trace goes to other cells.",
                 ),
             ],
         ],
@@ -508,9 +557,9 @@ def taste_talk(ev: Evidence) -> dict:
                 1,
                 kept[2][1] > n / 2,
                 f"No. {of_all(kept[0][1], n)} cells connect to another one, {kept[2][1]} of them "
-                "strongly. “Are wired” is fine.",
+                f"through {kept[2][0]} or more contact points. “Are wired” is fine.",
                 "Taste cells connected to another taste cell, counting only connections with at "
-                "least this many contact points (synapses):",
+                "least this many contact points:",
                 bars([(f"{k} or more", v, str(v), False) for k, v in kept], f"cells, of {n}"),
             ),
             "neighbours": check(
@@ -519,8 +568,10 @@ def taste_talk(ev: Evidence) -> dict:
                 0,
                 min(g[1] for g in groups) > 5,
                 "No. All four groups of these taste cells do it. That part is fine.",
-                "Share of each group's output that goes to other taste cells:",
+                "Share of each group's traced output that goes to other taste cells. The groups "
+                "are named sugar or water from their wiring, not from tasting tests.",
                 bars(groups, "of output"),
+                expert="Traced output means synapses onto identified neurons.",
             ),
             "sign": check(
                 "Do they push or hold back?",
@@ -528,14 +579,14 @@ def taste_talk(ev: Evidence) -> dict:
                 None,
                 None,
                 "The headline never says push or brake. This check tested nothing you need.",
-                "And the map is shaky on it: the best guess for each cell's chemical gets "
-                f"{top:.0%} of the vote on average.",
+                "And the map is shaky on it. A computer guessed each cell's chemical, and its "
+                f"top guess gets {top:.0%} of the odds on average.",
                 bars(
                     [
                         ("Best guess", 100 * top, f"{top:.0%}", True),
                         ("Other guesses", 100 * (1 - top), f"{1 - top:.0%}", False),
                     ],
-                    "of the vote",
+                    "of the odds",
                 ),
             ),
             "routes": check(
@@ -544,14 +595,16 @@ def taste_talk(ev: Evidence) -> dict:
                 2,
                 len(inside) > 0,
                 f"Yes, {len(inside):,} times, with nothing in between. “To each other” is fine.",
-                "Where the taste cells' output goes:",
+                "Where the taste cells' output goes, if the map can name the receiving cell:",
                 bars(
                     [
                         ("To each other", 100 * share, f"{share:.0%}", True),
                         ("Elsewhere", 100 * (1 - share), f"{1 - share:.0%}", False),
                     ],
-                    "of output synapses",
+                    "of traced output",
                 ),
+                expert=f"The share is of output onto identified neurons. Of all their output "
+                f"synapses, fragments included, it is {share_all:.1%}.",
             ),
             "label": check(
                 "Was the wiring measured?",
@@ -587,5 +640,10 @@ def build_game(store) -> dict:
     return {
         "checks": CHECKS,
         "headlines": headlines,
-        "method": {"link_percent": 100 * LINK_FRACTION, "draws": DRAWS, "seed": SEED},
+        "method": {
+            "link_percent": 100 * LINK_FRACTION,
+            "draws": DRAWS,
+            "seed": SEED,
+            "cuts": [[100 * f, ev.routes_at(f)] for f in (STRICT, LINK_FRACTION, LOOSE)],
+        },
     }
