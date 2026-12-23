@@ -140,7 +140,8 @@ def practice() -> dict:
     return {
         "id": "practice",
         "practice": True,
-        "story": "A reporter hands you this. Is it true?",
+        "story": "Headlines often say more than the facts do. We start with a café, then move to a "
+        "fly's brain, with real data.",
         "slots": [
             [
                 word("Everyone in town", "too strong", "Only nine customers were asked."),
@@ -191,6 +192,9 @@ def hunger_switch(ev: Evidence) -> dict:
         "id": "hunger-switch",
         "story": "It's about one pair of cells in a fly's brain, on the wiring between its taste "
         "of sugar and its mouth.",
+        "expert": f"{cell} ({len(ev.ids(cell))} neurons) between sugar-type taste neurons (LB3c "
+        f"and LB3d, n = {len(ev.sugar)}) and the proboscis motor neuron MN9 (n = {len(ev.mn9)}).",
+        "paths": True,
         "slots": [
             [word("Scientists find", "fair", "")],
             [
@@ -305,6 +309,9 @@ def eat_button(ev: Evidence) -> dict:
         "id": "eat-button",
         "story": "The “eat button” is our name for a nerve cell that moves the fly's mouth. Sugar "
         "is tasted by cells on its tongue.",
+        "expert": f"Paths from sugar-type taste neurons (LB3c and LB3d, n = {len(ev.sugar)}) to "
+        f"the proboscis motor neuron MN9 (n = {len(ev.mn9)}), with predicted transmitter signs.",
+        "paths": True,
         "slots": [
             [
                 word(
@@ -446,6 +453,8 @@ def taste_talk(ev: Evidence) -> dict:
         "id": "taste-talk",
         "story": f"It's about {n} cells on a fly's tongue. Each one sends its own wire to the "
         "brain.",
+        "expert": f"Direct connections among the labellar taste neurons LB3 and LB3a to LB3d "
+        f"(n = {n}).",
         "slots": [
             [
                 word(

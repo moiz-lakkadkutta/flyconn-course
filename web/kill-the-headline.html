@@ -14,8 +14,8 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 [tabindex="-1"]:focus{outline:none}
 .sheet,.how{max-width:1160px;margin:auto}
 .sheet{background:#fff;padding:0 64px 30px}
-.top{position:sticky;top:0;z-index:2;background:#fff;padding:24px 0 12px}
-.goal{margin:0;font-weight:700;font-size:18px}
+.top{position:sticky;top:0;z-index:2;background:#fff;padding:12px 0}
+.goal{margin:0;padding-top:26px;font-size:21px;max-width:44em}
 .step{margin:4px 0 0;font:44px/1 Pen,"Bradley Hand",cursive;color:var(--pen)}
 h1{margin:6px 0 0;font-size:clamp(42px,6.4vw,80px);line-height:1.12;letter-spacing:-.02em;font-weight:700}
 .line{display:flex;flex-wrap:wrap;gap:2px 36px;align-items:flex-start;padding:5px 0}
@@ -50,19 +50,20 @@ details p{margin:0 0 8px;font-size:16px;max-width:62ch}
 .acts{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end}
 .act{border:2px solid var(--pen);border-radius:40px;padding:13px 26px;font-size:20px;color:var(--pen);background:#fff}
 .act.main{background:var(--pen);color:#fff}
-.act.wait{border:0;color:var(--grey);cursor:default;padding:13px 0}
-.act:not(.wait):hover{background:var(--ink);border-color:var(--ink);color:#fff}
+.field{font-size:16px;color:var(--grey)}
+.act:hover{background:var(--ink);border-color:var(--ink);color:#fff}
 .fiction{font-size:16px;color:var(--grey);margin:18px 0 0}
 #card{width:100%;font:15px/1.5 ui-monospace,Menlo,monospace;margin-top:12px}
 .how{padding:18px 0}.how summary{font-size:18px}.how a{color:inherit}
 #live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(max-width:760px){body{padding:0;background:#fff}.sheet{padding:0 18px 24px}.top{padding:12px 0 8px}.goal{font-size:16px}.step{font-size:31px}h1{font-size:min(11.6vw,56px)}.note{padding-top:2px;flex-basis:100%}.scrawl{font-size:28px}.opts button{font-size:34px;padding:8px 22px}.foot,.foot.plain{grid-template-columns:1fr}.foot>svg{display:none}.foot p{font-size:18px}.acts{justify-content:stretch}.act{flex:1 1 auto;text-align:center}.how{padding:18px;background:var(--desk)}}
+@media(max-width:760px){body{padding:0;background:#fff}.sheet{padding:0 18px 24px}.top{padding:8px 0}.goal{font-size:18px;padding-top:16px}.step{font-size:31px}h1{font-size:min(11.6vw,56px)}.note{padding-top:2px;flex-basis:100%}.scrawl{font-size:28px}.opts button{font-size:34px;padding:8px 22px}.foot,.foot.plain{grid-template-columns:1fr}.foot>svg{display:none}.foot p{font-size:18px}.acts{justify-content:stretch}.act{flex:1 1 auto;text-align:center}.how{padding:18px;background:var(--desk)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
 <main class="sheet">
-<div class="top"><div><p class="goal">Make this headline true.</p><p class="step" id="step" tabindex="-1"></p></div></div>
+<p class="goal" id="story"></p>
+<div class="top"><p class="step" id="step" tabindex="-1"></p></div>
 <h1 id="head"></h1>
 <div id="foot"></div>
 </main>
@@ -75,12 +76,14 @@ details p{margin:0 0 8px;font-size:16px;max-width:62ch}
 <script>
 const G=__GAME__;
 const $=(q,r=document)=>r.querySelector(q),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const done={};let at,used,pick,printed,open,fresh,lock=0;
+const done={};let expert=false,at,used,pick,printed,open,fresh,lock=0;
 const H=()=>G.headlines[at],say=t=>$('#live').textContent=t,C=k=>H().checks[k];
 const line=p=>H().slots.map((s,i)=>s[p[i]].text).join(' ');
 const on=i=>Object.keys(H().checks).filter(k=>H().checks[k].line===i),seen=i=>used.filter(k=>C(k).line===i),unseen=i=>on(i).filter(k=>!used.includes(k));
 const failed=i=>seen(i).some(k=>!C(k).holds),cap=s=>s[0].toUpperCase()+s.slice(1);
 $('#method').textContent=`A “strong path” has at most 3 connections, each at least ${G.method.link_percent}% of what the receiving cell gets. Push or brake: ${G.method.draws.toLocaleString('en')} random draws from the computer's guesses about each cell's chemical, each cell drawn on its own (seed ${G.method.seed}). The percentage says how much the guesses matter. It is not the chance that sugar makes a fly eat.`;
+// the expert route never visits the practice round
+const nextUp=()=>G.headlines.findIndex(x=>!(x.id in done)&&!(expert&&x.practice));
 function start(i){at=i;used=[];pick=H().slots.map(()=>0);printed=null;open=-1;fresh=null;draw();scrollTo({top:0})}
 
 // charts behind "Show the numbers"
@@ -107,11 +110,11 @@ function step(){const h=H();if(printed)return outcome().title;
  if(open>=0&&!pick[open]){const ks=seen(open);if(ks.length){const bad=ks.find(k=>!C(k).holds);return bad?(h.slots[open].length>1?`“${cap(C(bad).tests)}” is wrong. What should it say?`:`“${cap(C(bad).tests)}” is wrong.`):`“${cap(C(ks[0]).tests)}” is fine. Doubt another word?`}}
  if(open>=0&&pick[open])return'Want different words? Pick them.';
  const todo=h.slots.findIndex((s,i)=>!pick[i]&&failed(i)&&s.length>1);if(todo>=0)return`Tap “${h.slots[todo][0].text}” to fix it.`;
- if(!used.length)return h.practice?'Tap the part you don’t believe.':'Which words don’t you believe? Tap one.';
+ if(!used.length)return expert?'Click a phrase to test it.':'Tap the part you don’t believe.';
  return'Doubt anything else? Tap it. If not, print.'}
 const words=t=>t.split(' ').map(w=>`<i>${esc(w)}</i>`).join(' ');
 function note(k,big){const c=C(k),bad=c.holds===false;return`<p class="q" id="n-${k}" tabindex="-1">${esc(c.ask)}</p><p class="scrawl ${c.holds?'fine':''}">${c.holds==null?'':bad?'✗ ':'✓ '}${esc(c.plain)}</p>${big?sketch(c.chart):''}`}
-function nums(k){const c=C(k);return c.chart?`<details><summary>Show the numbers</summary><p>${esc(c.finding)}</p>${chart(c.chart)}</details>`:''}
+function nums(k){const c=C(k);return c.chart?`<details ${expert?'open':''}><summary>Show the numbers</summary><p>${esc(c.finding)}</p>${chart(c.chart)}</details>`:''}
 function row(s,i){const h=H(),w=s[pick[i]],isOpen=open==i,ks=seen(i),more=unseen(i),can=on(i).length||s.length>1;let word,body='';
  if(printed){const bad=w.verdict!='fair',luck=!bad&&on(i).length&&!printed.some(k=>C(k).line===i);
   word=`<span class="word ${bad?'struck now':''}">${words(w.text)}</span>`;
@@ -127,12 +130,13 @@ function row(s,i){const h=H(),w=s[pick[i]],isOpen=open==i,ks=seen(i),more=unseen
  return`<span class="line">${word}${body?`<span class="note">${body}</span>`:''}${opts}${extra?`<span class="extra">${extra}</span>`:''}</span>`}
 function draw(focus){const h=H();
  $('#head').innerHTML=h.slots.map(row).join('');$('#step').textContent=step();
+ $('#story').textContent=expert?`${h.expert} MaleCNS v1.0${h.paths?`; paths of up to 3 hops, each link at least ${G.method.link_percent}% of the receiver's input`:''}.`:h.story;
  const loose=Object.keys(h.checks).filter(k=>C(k).line===null),side=loose.map(k=>used.includes(k)?note(k,1)+nums(k):printed?`<button class="ask" data-check="${k}">You skipped: ${esc(C(k).ask)}</button>`:'').join('');
- let text=`<p>${esc(h.story)}${h.practice?'':' It might already be true.'}</p>${side}`,acts=used.length?'<button class="act main" data-do="print">It’s true. Print it</button>':'<span class="act wait">Tap a dotted part first</span>';
- if(printed){const o=outcome(),next=G.headlines.findIndex(x=>!(x.id in done)),fly=G.headlines.filter(x=>!x.practice);
+ let text=(h.practice?'':'<p>This one might already be true.</p>')+side,acts=used.length?'<button class="act main" data-do="print">It’s true. Print it</button>':'';
+ if(printed){const o=outcome(),next=nextUp(),fly=G.headlines.filter(x=>!x.practice);
   text=(h.coda?`<p>${esc(h.coda)}</p>`:'')+side+(next<0?`<p><b>${fly.filter(x=>done[x.id]).length} of ${fly.length} fly headlines right first time, with every part checked.</b> Same brain each time, but a different check mattered.</p>`:'');
   acts=(o.bad.length?'<button class="act main" data-do="fix">Fix it</button>':'')+(next>=0?`<button class="act ${o.bad.length?'':'main'}" data-do="next">${h.practice?'Now a real one':'Next headline'}</button>`:G.headlines.map((x,i)=>x.practice?'':`<button class="act" data-again="${i}">Replay ${i}</button>`).join(''))+(h.practice?'':'<button class="act" data-do="copy">Copy a summary</button>')}
- $('#foot').innerHTML=`<div class="foot ${h.practice||printed?'plain':''}">${h.practice||printed?'':FLY}<div>${text}</div><div class="acts">${acts}</div></div><p class="fiction">${h.practice?'Practice round. This story is made up.':`Fly headline ${at} of ${G.headlines.length-1}. Invented headline, real fly brain data.`}</p>`;
+ $('#foot').innerHTML=`<div class="foot ${h.practice||printed?'plain':''}">${h.practice||printed?'':FLY}<div>${text}</div><div class="acts">${acts}</div></div><p class="fiction">${h.practice?'This café story is made up.':`Fly headline ${at} of ${G.headlines.length-1}. Invented headline, real fly brain data.`}</p>${printed||(!h.practice&&!expert)?'':`<button class="ask field" data-do="field">${expert?'Show me the plain version':'I know this field'}</button>`}`;
  if(focus)$(focus)?.focus({preventScroll:true})}
 function spend(k){if(used.includes(k))return;used.push(k);const i=C(k).line;if(i!==null&&!printed){open=i;fresh=C(k).holds?null:i}else fresh=null;
  draw(i===null||printed?`#n-${k}`:`[data-line="${i}"]`);say(`${C(k).plain} ${step()}`)}
@@ -145,15 +149,16 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(d.check)spend(d.check);
  else if(d.opt){const i=open;pick[i]=+d.opt;open=-1;fresh=null;draw(`[data-line="${i}"]`);say(`${line(pick)}. ${step()}`)}
  else if(d.again){lock=performance.now()+450;start(+d.again);$('#step').focus({preventScroll:true});say(step())}
+ else if(d.do=='field'){lock=performance.now()+450;expert=!expert;for(const k in done)delete done[k];start(expert?1:0);$('#step').focus({preventScroll:true});say(step())}
  else if(d.do=='force'){fresh='force';draw('[data-opt]')}
  else if(d.do=='print'){lock=performance.now()+450;printed=[...used];open=-1;if(!(H().id in done))done[H().id]=!outcome().bad.length&&!lucky();draw('#step');scrollTo({top:0});say(step())}
  else if(d.do=='fix'){lock=performance.now()+450;used=[...printed];printed=null;open=-1;fresh=null;draw('#step');scrollTo({top:0})}
- else if(d.do=='next'){lock=performance.now()+450;start(G.headlines.findIndex(x=>!(x.id in done)));$('#step').focus({preventScroll:true});say(step())}
+ else if(d.do=='next'){lock=performance.now()+450;start(nextUp());$('#step').focus({preventScroll:true});say(step())}
  else if(d.do=='copy'){const t=card();try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch{if(!$('#card')){const p=document.createElement('textarea');p.id='card';p.value=t;p.rows=14;p.readOnly=true;p.setAttribute('aria-label','Claim card');$('#foot').append(p)}$('#card').select()}}});
 // keep the player's place when the page is reloaded
 const KEY='kill-the-headline';
-addEventListener('pagehide',()=>{try{sessionStorage.setItem(KEY,JSON.stringify({at,used,pick,printed,done}))}catch{}});
-try{const s=JSON.parse(sessionStorage.getItem(KEY));if(s&&G.headlines[s.at]&&s.pick.length==G.headlines[s.at].slots.length){Object.assign(done,s.done);({at,used,pick,printed}=s);open=-1;fresh=null;draw()}else start(0)}catch{start(0)}
+addEventListener('pagehide',()=>{try{sessionStorage.setItem(KEY,JSON.stringify({expert,at,used,pick,printed,done}))}catch{}});
+try{const s=JSON.parse(sessionStorage.getItem(KEY));if(s&&G.headlines[s.at]&&s.pick.length==G.headlines[s.at].slots.length){Object.assign(done,s.done);({expert,at,used,pick,printed}=s);open=-1;fresh=null;draw()}else start(0)}catch{start(0)}
 </script>
 </body>
 </html>
