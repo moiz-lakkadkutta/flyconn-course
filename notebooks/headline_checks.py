@@ -140,8 +140,9 @@ def practice() -> dict:
     return {
         "id": "practice",
         "practice": True,
-        "story": "Headlines often say more than the facts do. We start with a café, then move to a "
-        "fly's brain, with real data.",
+        "story": "Headlines often say more than the facts do. Here is one about a café.",
+        "coda": "Brain news gets stretched the same way, and a fly's brain is small enough that "
+        "scientists have mapped its wiring, so you can check the next headline yourself.",
         "slots": [
             [
                 word("Everyone in town", "too strong", "Only nine customers were asked."),

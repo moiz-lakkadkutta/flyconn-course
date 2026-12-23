@@ -3,9 +3,11 @@
 **Hook.** "SCIENTISTS FIND THE FLY'S HUNGER SWITCH. You have three checks."
 
 **What the player does.** One line says what this is and why it matters; one instruction sits under
-it. A small "I know this field" link skips the café and shows cell types, counts and methods. The headline is an editor's proof. Tap a dotted part you don't believe: the question, the
-answer and, if it fails, a red strike and the replacement words land on that part. Print unlocks
-after the first check. A practice round with a made-up café headline comes first. Numbers, cell
+it. A small "I know this field" link skips the café and opens the first
+fly claim with its evidence, cell types, counts and methods showing. Flies are not mentioned until
+the café is done; one sentence then says why a fly headline comes next. The headline is an editor's proof. Tap a dotted part you don't believe: the question, the
+answer and, if it fails, a red strike and the replacement words land on that part. Print appears
+once every struck part has new words. A practice round with a made-up café headline comes first. Numbers, cell
 names and charts sit behind "Show the numbers".
 
 **How it got here.** Version 1 (a list of five checks, three to spend): the owner wrote "I dont get
