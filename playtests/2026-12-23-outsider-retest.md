@@ -47,3 +47,16 @@ No sideways overflow (390), no console errors, nothing cut off. While scrolling,
 
 ## Not tested
 Real phone, real clipboard, dark mode, screen reader, most "Also worth asking" links, expert view beyond entering and leaving it.
+
+## After the fixes
+Same persona and setup, simulated. READY on the points rechecked.
+
+1. Blocker: gone. All three words ("sugar-to-mouth", "has a route to", "one") now end "True! You fixed it." with no label.
+   The label still appears where deserved: headline 3 with only "to each other" checked marked the other two parts.
+2. First-lost sentence now reads "two tiny cells that could carry that message", after a plain line about sugar and the mouth. It made sense to me.
+3. "strong paths" did not appear on the screens seen (headline 2 now says "26 of 49 sugar cells have a strong route to the mouth").
+   "Is the connection a fluke?" is now "Is it just a few stray connections?".
+4. Scrolling: the verdict line no longer covers headline text.
+5. Nothing newly broken seen; no console errors.
+
+Not rechecked: the wrong-answer run in full, expert view, "Show the numbers".
