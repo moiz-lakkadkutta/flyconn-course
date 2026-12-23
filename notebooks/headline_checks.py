@@ -96,6 +96,10 @@ def word(text, verdict, why):
     return {"text": text, "verdict": verdict, "why": why}
 
 
+def of_all(k, n):
+    return f"All {n}" if k == n else f"{k} of the {n}"
+
+
 def judge(ok, bad="too strong"):
     return "fair" if ok else bad
 
@@ -136,16 +140,14 @@ def practice() -> dict:
     return {
         "id": "practice",
         "practice": True,
-        "budget": 1,
-        "story": "A reporter hands you this. You only have time for one check.",
+        "story": "A reporter hands you this. Is it true?",
         "slots": [
             [
                 word("Everyone in town", "too strong", "Only nine customers were asked."),
                 word("Every customer we asked", "fair", "Nine were asked, and all nine love it."),
                 word("Nobody in town", "wrong", "Nine people said they love it."),
             ],
-            [word("loves", "fair", "")],
-            [word("the new café", "fair", "")],
+            [word("loves the new café", "fair", "")],
         ],
         "checks": {
             "who": check(
@@ -158,7 +160,7 @@ def practice() -> dict:
             "new": check(
                 "Is the café really new?",
                 "new",
-                2,
+                1,
                 True,
                 "Yes, it opened last week. “New” is fine.",
             ),
@@ -172,6 +174,7 @@ def hunger_switch(ev: Evidence) -> dict:
     has = p["relays"].map(lambda r: cell in r)
     pic = route_picture(ev, p)
     others = len(pic["routes"]) - 1
+    brakes = sum(r["push"] < 50 for r in pic["routes"] if cell not in r["relays"])
     kept = []
     for k in THRESHOLDS:
         q = ev.paths(ev.sugar, k)
@@ -186,26 +189,22 @@ def hunger_switch(ev: Evidence) -> dict:
     state_cols = [c for c in ev.n.columns if any(w in c for w in ("hung", "fed", "starv", "state"))]
     return {
         "id": "hunger-switch",
-        "story": "It's about one pair of cells in a fly's brain. They sit between its tongue and "
-        "its mouth.",
+        "story": "It's about one pair of cells in a fly's brain, on the wiring between its taste "
+        "of sugar and its mouth.",
         "slots": [
             [word("Scientists find", "fair", "")],
             [
                 word(
                     "the fly's only",
                     judge(others == 0),
-                    f"There are {others} other strong ways from tongue to mouth.",
+                    f"There are {others} other strong routes from sugar to mouth.",
                 ),
                 word(
-                    "a",
+                    "one",
                     judge(others > 0, "too weak"),
-                    f"It is one of {others + 1} strong ways from tongue to mouth.",
+                    f"It is one of {others + 1} strong routes from sugar to mouth.",
                 ),
-                word(
-                    "a possible",
-                    judge(kept[2][1] == 0, "too weak"),
-                    "The connection was counted, not guessed. No “possible” needed.",
-                ),
+                word("every fly's", "too strong", "Only one fly was mapped."),
             ],
             [
                 word(
@@ -232,9 +231,11 @@ def hunger_switch(ev: Evidence) -> dict:
                 "only",
                 1,
                 others == 0,
-                f"Yes, {others} more. Without these cells, sugar can still reach the mouth.",
-                f"The cells in the story are called {cell}. Remove them and "
-                f"{int((~has).sum())} of {len(p)} strong paths remain. The mouth cell is MN9.",
+                f"Yes. {others} other strong routes run from sugar to mouth without these cells.",
+                f"The cells in the story are called {cell}; the mouth cell is MN9. A route is a "
+                f"chain of cell kinds. It holds many paths, cell to cell: {int((~has).sum())} "
+                f"of the {len(p)} paths avoid {cell}. Of the {others} other "
+                f"routes, {brakes} probably hold the mouth back.",
                 pic | {"focus": cell},
             ),
             "label": check(
@@ -262,7 +263,8 @@ def hunger_switch(ev: Evidence) -> dict:
                 "nobody watched it work.",
                 "A cell can push the next one or brake it, depending on its chemical. A computer "
                 "guessed the chemicals, with odds. Roll those odds "
-                f"{DRAWS:,} times: from {cell} on, it is a push in {tail:.0%}.",
+                f"{DRAWS:,} times: from the story's cells ({cell}) onward, it is a push in "
+                f"{tail:.0%}. The sugar cells' own chemical is left out here.",
                 dots(tail),
             ),
             "threshold": check(
@@ -276,11 +278,11 @@ def hunger_switch(ev: Evidence) -> dict:
                 bars([(f"{k} or more", v, str(v), False) for k, v in kept], "paths"),
             ),
             "neighbours": check(
-                "Are these sugar's favourite cells?",
+                "Do sugar cells talk mostly to these?",
                 "only",
                 1,
                 rank == 1,
-                f"No. The sugar cells connect more strongly to {rank - 1} other kinds of cell.",
+                f"No. Sugar cells have stronger connections to {rank - 1} other kinds of cell.",
                 f"Contact points (synapses) from the sugar cells onto each kind. {cell} is the "
                 "one in the story.",
                 bars([(t, partners[t], f"{partners[t]:,}", t == cell) for t in top], "synapses"),
@@ -301,8 +303,8 @@ def eat_button(ev: Evidence) -> dict:
     known = ev.known(on_path)
     return {
         "id": "eat-button",
-        "story": "The “eat button” is a cell that moves the fly's mouth. Sugar is tasted by cells "
-        "on its tongue.",
+        "story": "The “eat button” is our name for a nerve cell that moves the fly's mouth. Sugar "
+        "is tasted by cells on its tongue.",
         "slots": [
             [
                 word(
@@ -367,10 +369,10 @@ def eat_button(ev: Evidence) -> dict:
                 "sugar",
                 1,
                 len(p) > 5 * len(water),
-                f"Hardly. Water cells have {len(water)} strong paths to the mouth, sugar cells "
-                f"{len(p)}. “Sugar” is fine.",
-                "Strong paths to the mouth cell (MN9). The cells were named sugar or water from "
-                "their wiring, not by tasting tests.",
+                f"Hardly. {len(ev.water)} water cells have {len(water)} strong paths to the mouth. "
+                f"{len(ev.sugar)} sugar cells have {len(p)}. “Sugar” is fine.",
+                "Strong paths to the mouth cell (MN9). One caution: the cells were named sugar or "
+                "water from their wiring, not by tasting tests, so this partly confirms itself.",
                 bars(
                     [
                         (f"Sugar, {len(ev.sugar)} cells", len(p), str(len(p)), True),
@@ -449,7 +451,7 @@ def taste_talk(ev: Evidence) -> dict:
                 word(
                     "Fly's taste cells",
                     judge(kept[0][1] > 0.9 * n),
-                    f"{kept[0][1]} of the {n} cells are connected to another one.",
+                    f"{of_all(kept[0][1], n)} cells are connected to another one.",
                 ),
                 word(
                     "A few of the fly's taste cells",
@@ -462,7 +464,8 @@ def taste_talk(ev: Evidence) -> dict:
                 word(
                     "are wired",
                     judge(kept[2][1] > n / 2),
-                    f"The wiring was counted. {kept[2][1]} cells have a solid connection.",
+                    f"The wiring was counted: {kept[0][1]} cells connect, {kept[2][1]} of them "
+                    "strongly.",
                 ),
                 word(
                     "might be wired",
@@ -494,8 +497,8 @@ def taste_talk(ev: Evidence) -> dict:
                 "are wired",
                 1,
                 kept[2][1] > n / 2,
-                f"No. {kept[2][1]} of the {n} cells have a solid connection to another one. "
-                "“Are wired” is fine.",
+                f"No. {of_all(kept[0][1], n)} cells connect to another one, {kept[2][1]} of them "
+                "strongly. “Are wired” is fine.",
                 "Taste cells connected to another taste cell, counting only connections with at "
                 "least this many contact points (synapses):",
                 bars([(f"{k} or more", v, str(v), False) for k, v in kept], f"cells, of {n}"),
@@ -570,7 +573,6 @@ def build_game(store) -> dict:
     ev = Evidence(store)
     headlines = [practice(), hunger_switch(ev), eat_button(ev), taste_talk(ev)]
     for h in headlines:
-        h.setdefault("budget", 3)
         verify(h)
     return {
         "checks": CHECKS,

@@ -103,5 +103,9 @@ be translated later. Recorded in `PLAN.md` under "Owner decisions".
     `uv run python scripts/build_headline_page.py`. Design: `docs/kill-the-headline-design.md`.
 - **Gate A, first try:** the owner's reaction was "I dont get it". Second version: one goal always
   visible, a practice round, each check names the word it tests, jargon behind "Show the data".
+- **Red pen version** (the owner's pick of three designs): tap a doubted part, evidence lands on it.
+  A/B test with six simulated players: no real difference between three checks and no limit, so the
+  limit went. Fixed from their reports: print before checking, an unfair choice, lost progress on
+  reload, keyboard focus, double clicks, and wording two "researcher" players objected to.
 - **Open:** Gate A again (the owner replays it); then the Colab notebook, claim checklist, tests for
   `headline_checks.py`, and an independent review. Notebooks 3–4 still not run on real Colab.

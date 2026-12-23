@@ -2,17 +2,22 @@
 
 **Hook.** "SCIENTISTS FIND THE FLY'S HUNGER SWITCH. You have three checks."
 
-**What the player does.** One goal stays on screen: *make this headline true, then print it*, with
-the next step beside it. A practice round with an everyday, made-up headline (one check, one word
-to change) shows the whole game. Then three fly headlines, each with five plain questions and time
-for three. Every question names the word it tests; the answer marks that word on the headline as
-backed up or not. Charts, cell names and terms sit behind "Show the data". After printing, each
-word is judged and skipped checks can be opened.
+**What the player does.** One goal stays on screen: *make this headline true*, with one instruction
+under it. The headline is an editor's proof. Tap a dotted part you don't believe: the question, the
+answer and, if it fails, a red strike and the replacement words land on that part. Print unlocks
+after the first check. A practice round with a made-up café headline comes first. Numbers, cell
+names and charts sit behind "Show the numbers".
 
-**First version failed.** The owner played it and wrote "I dont get it": no visible goal, results
-that never named a word, unexplained cell names. This is the second version. If it still needs
-explaining, the fallback is one tap per card: a headline, one piece of evidence, "true / too
-strong", nine cards.
+**How it got here.** Version 1 (a list of five checks, three to spend): the owner wrote "I dont get
+it". Version 2 named the word each check tests. The owner then picked "Red pen" from three designs
+and asked for it to be less confusing, and for an A/B test with simulated players.
+
+**A/B test (2026-12-23, six simulated players, three per version).** A = three checks per headline,
+B = no limit. Clear: A 6, 8, 8; B 7, 8, 8. Fun: 6 from all six. That is no real difference, and
+simulated players cannot show whether people enjoy it. The limit was dropped because it is one rule
+fewer, and one player was failed on a word they had no check left to test. A headline now counts as
+right first time only if every changeable part was checked. All six also stumbled on "a possible",
+marked wrong for being careful; it is gone.
 
 **What a second go teaches.** Same data, different decisive check:
 
@@ -20,7 +25,7 @@ strong", nine cards.
 |---|---|---|
 | The fly's hunger switch | "the", "hunger", "switch" | routes or other cells; small print |
 | Brain map proves sugar presses the eat button | "proves", "presses" | push or brake |
-| Fly's taste cells are wired to each other | nothing: it is true | links or other cells; the sign check is wasted |
+| Fly's taste cells are wired to each other | nothing: it is true | each part holds when checked; push or brake turns out not to matter |
 
 Weakening the true headline loses points, just as overclaiming does.
 
