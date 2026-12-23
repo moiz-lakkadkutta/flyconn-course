@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kill the headline</title>
+<style>
+/*FONTS*/
+:root{--ink:#23262b;--pen:#b3122a;--desk:#8fa6a3;--grey:#4d555c;--ok:#1d5c3f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--desk);color:var(--ink);font:18px/1.5 Caslon,Georgia,serif;padding:32px 24px}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;text-align:left}
+:focus-visible{outline:4px solid #1b4fa0;outline-offset:4px;border-radius:4px}
+[tabindex="-1"]:focus{outline:none}
+.sheet,.how{max-width:1160px;margin:auto}
+.sheet{background:#fff;padding:0 64px 30px}
+.top{background:#fff;padding:12px 0}
+/* the instruction stays in view during play; the verdict scrolls away with the page */
+.top.pinned{position:sticky;top:0;z-index:2}
+.goal{margin:0;padding-top:26px;font-size:21px;max-width:44em}
+.step{margin:4px 0 0;font:44px/1 Pen,"Bradley Hand",cursive;color:var(--pen)}
+h1{margin:6px 0 0;font-size:clamp(42px,6.4vw,80px);line-height:1.12;letter-spacing:-.02em;font-weight:700}
+.line{display:flex;flex-wrap:wrap;gap:2px 36px;align-items:flex-start;padding:5px 0}
+.word{max-width:100%;border-radius:6px;padding:0 6px;margin-left:-6px;letter-spacing:inherit;line-height:inherit;font-weight:inherit}
+@media(hover:hover){button.word:hover,.opts button:hover{background:#f6dfe2}}
+button.word{border-bottom:4px dotted transparent}button.word.try{border-color:var(--pen);border-radius:0}
+.word i{font-style:normal;display:inline-block}
+.struck i{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none' viewBox='0 0 100 20'%3E%3Cpath d='M0 12C20 5 35 15 52 9S82 6 100 11M0 15C30 9 60 16 100 7' fill='none' stroke='%23b3122a' stroke-width='2.8'/%3E%3C/svg%3E") 0 60%/100% .34em no-repeat}
+.struck.now i{animation:strike .35s ease-out backwards}
+@keyframes strike{from{background-size:0 .34em}}
+.new{display:block;font:1.02em/.86 Pen,"Bradley Hand",cursive;letter-spacing:0;color:var(--pen)}
+.old{display:block;font-size:.62em}
+.note{flex:1 1 300px;min-width:0;letter-spacing:0;font-weight:400;font-size:18px;line-height:1.5;padding-top:10px}
+.scrawl{margin:0;font:30px/1.05 Pen,"Bradley Hand",cursive;color:var(--pen);max-width:23em}
+.q{margin:0 0 2px;font-size:17px;color:var(--grey)}
+.scrawl.fine{color:var(--ok)}
+.pic{display:block;width:100%;max-width:330px;height:auto;margin:6px 0}
+.pic text{font:24px Pen,"Bradley Hand",cursive;fill:var(--pen)}
+.opts{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 6px;flex-basis:100%;letter-spacing:0}
+.opts button:not(.ask){border:3px solid var(--pen);border-radius:50%/50%;color:var(--pen);font:38px/1 Pen,"Bradley Hand",cursive;padding:9px 28px;min-height:52px;background:#fff}
+.opts .ask{font-weight:400;line-height:1.5}
+.extra{flex-basis:100%;letter-spacing:0;font-weight:400;line-height:1.5;font-size:18px}
+.ask{display:block;text-decoration:underline;text-underline-offset:4px;padding:10px 0;font-size:18px}
+.ask:hover,.how a:hover{color:var(--pen)}
+details summary{cursor:pointer;padding:8px 0;font-size:16px;text-decoration:underline;text-underline-offset:4px}
+details p{margin:0 0 8px;font-size:16px;max-width:62ch}
+.data{display:block;width:100%;max-width:440px;height:auto;font-size:15px}.data text{fill:var(--ink)}
+.facts{list-style:none;margin:0;padding:0;font-size:16px}
+.foot{display:grid;grid-template-columns:170px minmax(0,1fr) auto;gap:14px 36px;align-items:center;margin-top:22px}
+.foot.plain{grid-template-columns:minmax(0,1fr) auto}
+.foot p,.foot ol{margin:0;max-width:34em;font-size:20px}.foot ol{padding-left:1.3em;margin:6px 0}.foot li{margin:6px 0}.foot .scrawl{font-size:30px}
+.acts{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end}
+.act{border:2px solid var(--pen);border-radius:40px;padding:13px 26px;font-size:20px;color:var(--pen);background:#fff}
+.act.main{background:var(--pen);color:#fff}
+.field{font-size:16px;color:var(--grey);display:inline-block;margin-right:24px}
+.act:hover{background:var(--ink);border-color:var(--ink);color:#fff}
+.fiction{font-size:16px;color:var(--grey);margin:18px 0 0}
+#card{width:100%;font:15px/1.5 ui-monospace,Menlo,monospace;margin-top:12px}
+.how{padding:18px 0}.how summary{font-size:18px}.how a{color:inherit}
+#live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:760px){body{padding:0;background:#fff}.sheet{padding:0 18px 24px}.top{padding:8px 0}.goal{font-size:18px;padding-top:16px}.step{font-size:31px}h1{font-size:min(11.6vw,56px)}.note{padding-top:2px;flex-basis:100%}.scrawl{font-size:28px}.opts button:not(.ask){font-size:34px;padding:8px 22px}.foot,.foot.plain{grid-template-columns:1fr}.foot>svg{display:none}.foot p{font-size:18px}.acts{justify-content:stretch}.act{flex:1 1 auto;text-align:center}.how{padding:18px;background:var(--desk)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<main class="sheet">
+<p class="goal" id="story"></p>
+<div class="top"><p class="step" id="step" tabindex="-1"></p></div>
+<h1 id="head"></h1>
+<div id="foot"></div>
+</main>
+<div class="how"><details><summary>How this was made</summary>
+<p>The headlines are fiction, and so is everything in the practice round. The fly results are computed from a small public piece of one real fly's wiring map, MaleCNS v1.0 (Berg et al. 2026, Cell, <a href="https://doi.org/10.1016/j.cell.2026.08.015">doi:10.1016/j.cell.2026.08.015</a>, CC BY 4.0).</p>
+<p id="method"></p>
+<p>The headlines and the word choices were written by hand after seeing the results. Rules on the data decide which words are fair where they can; for words like “switch” it is an editor's judgement.</p>
+<p>Everything here is wiring. Nobody recorded this fly's brain working.</p></details></div>
+<div id="live" aria-live="polite"></div>
+<script>
+const G=__GAME__;
+const $=(q,r=document)=>r.querySelector(q),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const done={};let expert=false,rejected=[],at,used,pick,printed,open,fresh,lock=0;
+const H=()=>G.headlines[at],say=t=>$('#live').textContent=t,C=k=>H().checks[k];
+const line=p=>H().slots.map((s,i)=>s[p[i]].text).join(' ');
+const on=i=>Object.keys(H().checks).filter(k=>H().checks[k].line===i),seen=i=>used.filter(k=>C(k).line===i),unseen=i=>on(i).filter(k=>!used.includes(k));
+const failed=i=>seen(i).some(k=>!C(k).holds),cap=s=>s[0].toUpperCase()+s.slice(1);
+$('#method').textContent=`A “strong route” is a chain of at most 3 connections, each at least ${G.method.link_percent}% of what the receiving cell gets. That cut is our choice, and it matters: ${G.method.cuts.map(([p,n])=>`${n} route${n>1?'s':''} at ${p}%`).join(', ')}. Push or hold back: ${G.method.draws.toLocaleString('en')} random draws from the computer's guesses about each cell's chemical, each cell drawn on its own (seed ${G.method.seed}). The percentage says how much the guesses matter. It is not the chance that sugar makes a fly eat. The taste cells are named sugar or water from their wiring, not from tasting tests.`;
+// the expert route never visits the practice round
+const nextUp=()=>G.headlines.findIndex(x=>!(x.id in done)&&!(expert&&x.practice));
+function start(i){at=i;rejected=[];used=[];pick=H().slots.map(()=>0);printed=null;open=-1;fresh=null;draw();scrollTo({top:0})}
+
+// experts land on the claim with its first failed check already open
+function first(){start(expert?1:0);if(expert)spend(Object.keys(H().checks).find(k=>C(k).line!==null&&!C(k).holds))}
+
+// charts behind "Show the numbers"
+function bars(c){const top=Math.max(...c.rows.map(r=>r.value)),n=c.rows.length;
+ return`<svg class="data" viewBox="0 0 440 ${n*30+22}" role="img" aria-label="${esc(c.rows.map(r=>r.label+': '+r.text).join(', '))} ${esc(c.unit)}">`+c.rows.map((r,i)=>`<text x="0" y="${i*30+20}">${esc(r.label+(expert&&r.code?` (${r.code})`:''))}</text><rect x="165" y="${i*30+5}" width="${Math.max(2,205*r.value/top)}" height="20" fill="${r.hot?'var(--pen)':'var(--ink)'}"/><text x="${172+205*r.value/top}" y="${i*30+20}" font-weight="700">${esc(r.text)}</text>`).join('')+`<text x="165" y="${n*30+17}">${esc(c.unit)}</text></svg>`}
+function routes(c){const n=c.routes.length,mid=n*31;let s='';c.routes.forEach((r,i)=>{const y=i*62+31,brake=r.push<50;
+ s+=`<path d="M62 ${mid}C96 ${mid} 86 ${y} 116 ${y}H334C364 ${y} 354 ${mid} 388 ${mid}" fill="none" stroke="${brake?'var(--ink)':'var(--pen)'}" stroke-width="${3+20*r.share}" ${brake?'stroke-dasharray="9 5"':''}/>`;
+ r.relays.forEach((t,j)=>{const x=122+j*110,h=t==c.focus;s+=`<rect x="${x}" y="${y-14}" width="94" height="28" fill="${h?'var(--ink)':'#fff'}" stroke="var(--ink)" stroke-width="2"/><text x="${x+47}" y="${y+5}" text-anchor="middle" style="fill:${h?'#fff':'var(--ink)'}">${esc(t)}</text>`})});
+ return`<svg class="data" viewBox="0 0 450 ${n*62+4}" role="img" aria-label="${esc(c.routes.map(r=>r.relays.join(' then ')+(r.push<50?', probably a brake':', probably a push')).join('; '))}">${s}<text x="0" y="${mid+5}" font-weight="700">Sugar</text><text x="394" y="${mid+5}" font-weight="700">Mouth</text></svg><p>Solid red: probably pushes. Dashed black: probably brakes. Thicker: stronger.</p>`}
+function dots(c){let s='';for(let i=0;i<100;i++){const x=i%20*21+12,y=Math.floor(i/20)*21+12;s+=i<c.push?`<circle cx="${x}" cy="${y}" r="8" fill="var(--pen)"/>`:`<rect x="${x-7}" y="${y-7}" width="14" height="14" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`}
+ return`<svg class="data" viewBox="0 0 440 106" role="img" aria-label="Of every 100 versions, ${c.push} push and ${100-c.push} hold back">${s}</svg><p>Of every 100 versions: ● ${c.push} push, □ ${100-c.push} hold back.</p>`}
+const facts=c=>`<ul class="facts">${c.rows.map(r=>`<li>${r.ok?'✓ ':'✗ Not in the map: '}${esc(r.text)}</li>`).join('')}</ul>`;
+const chart=c=>({bars,dots,routes,facts})[c.kind](c);
+// the editor's quick sketch, drawn beside the word
+function sketch(c){if(!c||c.kind!='routes')return'';const n=c.routes.length,mid=n*50/2;
+ return`<svg class="pic" viewBox="0 0 340 ${n*50+4}" role="img" aria-label="${n} routes from tongue to mouth">${c.routes.map((r,i)=>{const y=i*50+25,me=c.focus&&r.relays.includes(c.focus);return`<path d="M62 ${mid}C92 ${mid} 88 ${y} 122 ${y}H218C252 ${y} 248 ${mid} 278 ${mid}" fill="none" stroke="var(--pen)" stroke-width="${2+10*r.share}" ${!c.focus&&r.push<50?'stroke-dasharray="8 7"':''}/><circle cx="170" cy="${y}" r="12" fill="${me?'var(--pen)':'#fff'}" stroke="var(--pen)" stroke-width="3"/>`}).join('')}<text x="0" y="${mid+7}">tongue</text><text x="284" y="${mid+7}">mouth</text></svg>${c.focus?'':'<p>Solid: probably passes it on. Dashed: probably flips it.</p>'}`}
+const FLY='<svg viewBox="0 0 300 250" role="img" aria-label="A fly\'s head, with a wire from tongue to brain to mouth"><g fill="none" stroke="#23262b" stroke-width="3"><path d="M120 45Q105 15 80 10M180 45Q195 15 220 10"/><ellipse cx="150" cy="110" rx="105" ry="75" fill="#e9ecee"/><ellipse cx="58" cy="105" rx="38" ry="58" fill="#9aa5ab"/><ellipse cx="242" cy="105" rx="38" ry="58" fill="#9aa5ab"/><path d="M132 182L138 225H162L168 182"/><ellipse cx="150" cy="230" rx="24" ry="11" fill="#e9ecee"/></g><path d="M143 226C120 170 105 120 135 92C160 70 190 100 175 140C170 160 160 175 157 190" fill="none" stroke="#23262b" stroke-width="3" stroke-dasharray="3 6"/><circle cx="135" cy="92" r="9" fill="#23262b"/></svg>';
+
+// a part still in its first wording that the player never checked. Not one they changed, and nothing
+// after a wrong print: that screen already gave the reason for every part
+const unasked=i=>H().slots[i].length>1&&!pick[i]&&!rejected.length&&!printed.some(k=>C(k).line===i);
+const lucky=()=>H().slots.some((s,i)=>unasked(i));
+const isBad=w=>w.verdict!='fair'&&w.verdict!='too weak';
+function outcome(){const h=H(),words=h.slots.map((s,i)=>s[pick[i]]),bad=words.filter(isBad),weak=words.some(w=>w.verdict=='too weak'),wasTrue=h.slots.every(s=>s[0].verdict=='fair');
+ return{words,bad,wasTrue,weak,title:!bad.length?(h.practice?'True! That’s the whole game.':weak?'True, but you could say more.':lucky()?'True! Some parts you never checked.':wasTrue?'It was true all along. Good call.':'True! You fixed it.'):wasTrue?'It was true before you changed it.':pick.every(p=>!p)?'That headline isn’t true.':'Not true yet. See the red.'}}
+// a part is unsettled while its words failed a check or were marked wrong after printing
+const tried=(i,j)=>rejected.includes(i+':'+j),unsettled=i=>H().slots[i].length>1&&(tried(i,pick[i])||(!pick[i]&&failed(i)));
+const others=i=>H().slots[i].map((o,j)=>j).filter(j=>j!=pick[i]&&!tried(i,j)&&!(j==0&&failed(i)));
+const ready=()=>used.length&&!H().slots.some((s,i)=>unsettled(i));
+function step(){const h=H();if(printed)return outcome().title;
+ if(open>=0){if(unsettled(open)){const bad=seen(open).find(k=>!C(k).holds);return`“${cap(!pick[open]&&bad?C(bad).tests:h.slots[open][pick[open]].text)}” is wrong. What should it say?`}
+  if(pick[open])return others(open).length?'Want different words? Pick them.':'That part is settled.';
+  const ks=seen(open);if(ks.length)return`“${cap(C(ks[0]).tests)}” is fine. Doubt another word?`}
+ const todo=h.slots.findIndex((s,i)=>unsettled(i));if(todo>=0)return`Tap “${h.slots[todo][pick[todo]].text}” to fix it.`;
+ if(!used.length)return expert?'Click a phrase to test it.':'Tap the part you don’t believe.';
+ return'Doubt anything else? Tap it. If not, print.'}
+const words=t=>t.split(' ').map(w=>`<i>${esc(w)}</i>`).join(' ');
+function note(k,big){const c=C(k),bad=c.holds===false;return`<p class="q" id="n-${k}" tabindex="-1">${esc(c.ask)}</p><p class="scrawl ${c.holds?'fine':''}">${c.holds==null?'':bad?'✗ ':'✓ '}${esc(c.plain)}</p>${big?sketch(c.chart):''}`}
+function nums(k){const c=C(k),t=[c.finding,expert&&c.expert].filter(Boolean).join(' '),pic=c.chart&&(expert||!c.codes);return t?`<details ${expert?'open':''}><summary>Show the numbers</summary><p>${esc(t)}</p>${pic?chart(c.chart):''}</details>`:''}
+function row(s,i){const h=H(),w=s[pick[i]],isOpen=open==i,ks=seen(i),more=unseen(i),can=on(i).length||s.length>1;let word,body='';
+ if(printed){const bad=isBad(w),luck=!bad&&unasked(i);
+  word=`<span class="word ${bad?'struck now':''}">${words(w.text)}</span>`;
+  if(w.why)body+=`<p class="scrawl ${bad?'':'fine'}">${bad?'✗ '+cap(w.verdict)+'. ':w.verdict=='too weak'?'✓ True, but you can say more. ':'✓ '}${esc(w.why)}</p>${luck?'<p>You printed this part without checking it.</p>':''}`;
+  body+=used.filter(k=>C(k).line===i&&!printed.includes(k)).map(k=>note(k,1)+nums(k)).join('')+more.map(k=>`<button class="ask" data-check="${k}">Also worth asking: ${esc(C(k).ask)}</button>`).join('');
+  return`<span class="line">${word}<span class="note">${body}</span></span>`}
+ const no=tried(i,pick[i]),todo=unsettled(i),inner=pick[i]?(no?`<span class="new struck">${words(w.text)}</span>`:`<span class="new">${esc(w.text)}</span><span class="old struck">${words(s[0].text)}</span>`):words(s[0].text),cls=`word ${!pick[i]&&todo?'struck':''} ${fresh==i?'now':''} ${(!ks.length&&!pick[i])||(todo&&!isOpen)?'try':''}`;
+ word=can?`<button class="${cls}" data-line="${i}" aria-expanded="${isOpen}" aria-label="${esc(w.text)}${todo?', not backed up':ks.length&&!pick[i]?', holds up':''}">${inner}</button>`:`<span class="${cls}">${inner}</span>`;
+ // words marked wrong after printing keep their reason until they change
+ body=(no&&(pick[i]||!failed(i))?`<p class="scrawl">✗ ${cap(w.verdict)}. ${esc(w.why)}</p>`:'')+(pick[i]&&(no||!isOpen)?'':ks.map(k=>note(k,isOpen)).join(''));
+ let extra=isOpen?ks.map(nums).join(''):'';
+ if(isOpen){if(more.length&&ks.length)extra+=more.map(k=>`<button class="ask" data-check="${k}">Also ask: ${esc(C(k).ask)}</button>`).join('')}
+ const force=ks.length&&!todo&&!pick[i],opts=isOpen&&others(i).length?`<span class="opts">${force&&fresh!='force'?`<button class="ask" data-do="force">Change it anyway</button>`:others(i).map(j=>`<button data-opt="${j}">${esc(s[j].text)}</button>`).join('')}</span>`:'';
+ return`<span class="line">${word}${body?`<span class="note">${body}</span>`:''}${opts}${extra?`<span class="extra">${extra}</span>`:''}</span>`}
+const RECAP='<ol><li><b>Who or what was checked?</b> Nine customers are not a town. One fly is not every animal.</li><li><b>Does it say “only”, “proves” or “everyone”?</b> Look for the exception.</li><li><b>Is a connection sold as a cause?</b> A route is not a switch.</li></ol>';
+function draw(focus){const h=H();
+ $('#head').innerHTML=h.slots.map(row).join('');$('#step').textContent=step();$('.top').classList.toggle('pinned',!printed);
+ $('#story').textContent=expert?`${h.expert} MaleCNS v1.0${h.paths?`; paths of up to 3 hops, each link at least ${G.method.link_percent}% of the receiver's input`:''}.`:h.story;
+ const loose=Object.keys(h.checks).filter(k=>C(k).line===null),side=loose.map(k=>used.includes(k)?note(k,1)+nums(k):printed?`<button class="ask" data-check="${k}">Also worth asking: ${esc(C(k).ask)}</button>`:'').join('');
+ let text=(h.practice||rejected.length||h.slots.some((s,i)=>failed(i))?'':'<p>This headline might be true as it is.'+(used.length?'':' Tap a part to check it.')+'</p>')+side,acts=ready()?'<button class="act main" data-do="print">It’s true. Print it</button>':'';
+ if(printed){const o=outcome(),next=nextUp(),fly=G.headlines.filter(x=>!x.practice),end=next<0&&!o.bad.length,hits=fly.filter(x=>done[x.id]).length;
+  text=(h.coda?`<p>${esc(h.coda)}</p>`:'')+side+(end?`<p><b>You finished all ${fly.length} fly headlines.${hits?` ${hits} ${hits>1?'were':'was'} true on your first print.`:''}</b> Three questions to ask of any headline:</p>${RECAP}`:'');
+  acts=(o.bad.length?'<button class="act main" data-do="fix">Fix it</button>':'')+(next>=0?`<button class="act ${o.bad.length?'':'main'}" data-do="next">${h.practice?'Try a fly headline':'Next headline'}</button>`:end?'<button class="act main" data-do="restart">Start over</button>':'')+(h.practice?'':'<button class="act" data-do="copy">Copy a summary</button>')}
+ $('#foot').innerHTML=`<div class="foot ${h.practice||printed?'plain':''}">${h.practice||printed?'':FLY}<div>${text}</div><div class="acts">${acts}</div></div><p class="fiction">${h.practice?'This café story is made up.':`Fly headline ${at} of ${G.headlines.length-1}. Invented headline, real fly brain data.`}</p>${(expert?at>1:at>0)&&!(printed&&nextUp()<0&&!outcome().bad.length)?'<button class="ask field" data-do="restart">Start over</button>':''}${printed||(!h.practice&&!expert)?'':`<button class="ask field" data-do="field">${expert?'Show me the plain version':'I know this field'}</button>`}`;
+ if(focus)$(focus)?.focus({preventScroll:true})}
+function spend(k){if(used.includes(k))return;used.push(k);const i=C(k).line;if(i!==null&&!printed){open=i;fresh=C(k).holds?null:i}else fresh=null;
+ draw(i===null||printed?`#n-${k}`:`[data-line="${i}"]`);say(`${C(k).plain} ${step()}`)}
+function card(){const h=H(),o=outcome(),tag=c=>c.holds==null?'tests nothing in this headline':c.holds?`“${c.tests}” holds up`:`“${c.tests}” is not backed up`,same=pick.every(p=>!p);
+ return['CLAIM CARD (Kill the headline; the original headline is invented)',`Original: ${line(pick.map(()=>0))}`,`${o.bad.length?'My version (still needs work)':same?'Verdict: stands as written':'Corrected'}: ${line(pick)}`,'','Checks I ran before printing:',...(printed.length?printed.map(k=>`- ${expert?G.checks[k]+': ':''}${C(k).ask} ${C(k).plain} (${tag(C(k))})`):['- none']),'','Checks I did not run before printing:',...Object.keys(h.checks).filter(k=>!printed.includes(k)).map(k=>`- ${expert?G.checks[k]+': ':''}${C(k).ask}`),'','Data: part of MaleCNS v1.0, a wiring map of one fly (Berg et al. 2026, doi:10.1016/j.cell.2026.08.015, CC BY 4.0). Wiring only.',...(expert?[`Strong path: up to 3 connections, each at least ${G.method.link_percent}% of the receiver's input. Signs: ${G.method.draws} draws, seed ${G.method.seed}.`]:[])].join('\n')}
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(performance.now()<lock)return e.preventDefault();if(!b)return;
+ // a double click on Print must not also press the button that replaces it
+ const d=b.dataset;
+ if(d.line){const i=+d.line,m=unseen(i);if(!seen(i).length&&m.length)spend(m[0]);else if(open!=i){open=i;fresh=null;draw(`[data-line="${i}"]`);say(step())}}
+ else if(d.check)spend(d.check);
+ else if(d.opt){const i=open;pick[i]=+d.opt;open=-1;fresh=null;draw(`[data-line="${i}"]`);say(`${line(pick)}. ${step()}`)}
+ else if(d.do=='field'||d.do=='restart'){lock=performance.now()+450;if(d.do=='field')expert=!expert;for(const k in done)delete done[k];first();
+  $('#step').focus({preventScroll:true});say(step())}
+ else if(d.do=='force'){fresh='force';draw('[data-opt]')}
+ else if(d.do=='print'){lock=performance.now()+450;printed=[...used];open=-1;if(!(H().id in done))done[H().id]=!outcome().bad.length;draw('#step');scrollTo({top:0});say(step())}
+ else if(d.do=='fix'){lock=performance.now()+450;used=[...printed];printed=null;H().slots.forEach((s,i)=>{if(isBad(s[pick[i]])&&!tried(i,pick[i]))rejected.push(i+':'+pick[i])});open=H().slots.findIndex((s,i)=>unsettled(i));fresh=null;draw('#step');scrollTo({top:0});say(step())}
+ else if(d.do=='next'){lock=performance.now()+450;start(nextUp());$('#step').focus({preventScroll:true});say(step())}
+ else if(d.do=='copy'){const t=card();try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch{if(!$('#card')){const p=document.createElement('textarea');p.id='card';p.value=t;p.rows=14;p.readOnly=true;p.setAttribute('aria-label','Claim card');$('#foot').append(p)}$('#card').select()}}});
+// keep the player's place when the page is reloaded
+const KEY='kill-the-headline-2';
+addEventListener('pagehide',()=>{try{sessionStorage.setItem(KEY,JSON.stringify({expert,rejected,at,used,pick,printed,done}))}catch{}});
+try{const s=JSON.parse(sessionStorage.getItem(KEY));if(s&&G.headlines[s.at]&&s.pick.length==G.headlines[s.at].slots.length){Object.assign(done,s.done);({expert,rejected=[],at,used,pick,printed}=s);open=-1;fresh=null;draw()}else start(0)}catch{start(0)}
+</script>
+</body>
+</html>

@@ -27,7 +27,7 @@
 #
 # 1. load a connectome's neuron table with pandas and say what one row means;
 # 2. count neurons by class, side and cell type, and explain why "cell type" matters;
-# 3. explain why every neurotransmitter label here is a **prediction**, and read its confidence;
+# 3. tell a measured neurotransmitter label from a **predicted** one, and read its confidence;
 # 4. find the neurons this course follows: taste neurons (`LB3*`) and a proboscis motor neuron
 #    (`MN9`).
 #
@@ -41,7 +41,7 @@ import urllib.request
 from pathlib import Path
 
 if "google.colab" in sys.modules:
-    # %pip install -q flyconn==0.4.0 matplotlib
+    # %pip install -q flyconn==0.5.1 matplotlib
     pass
 if not Path("course_utils.py").exists():
     urllib.request.urlretrieve(
