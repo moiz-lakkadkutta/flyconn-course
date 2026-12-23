@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import itertools
+import json
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -60,3 +63,51 @@ def test_plain_text_has_no_codes(game):
 
 def test_committed_page_matches_the_data():
     assert page.OUT.read_text() == page.render()
+
+
+# Runs the page's own script against a stand-in document and presses its buttons.
+PLAYER = """
+const el = {textContent: '', innerHTML: '', focus() {}, classList: {toggle() {}}};
+let press, clock = 0;
+globalThis.document = {querySelector: () => el, addEventListener: (_, f) => (press = f)};
+globalThis.performance = {now: () => (clock += 1000)};
+globalThis.scrollTo = globalThis.addEventListener = () => {};
+globalThis.sessionStorage = {getItem: () => null, setItem() {}};
+%s
+const tap = dataset => press({target: {closest: () => ({dataset})}, preventDefault() {}});
+const blamed = () =>
+  [...H().slots.keys()].filter(i => row(H().slots[i], i).includes('without checking'));
+const seen_ = {falsely: [], fair: null};
+for (let h = 1; h < G.headlines.length; h++)
+for (let one = 0; one < G.headlines[h].slots.length; one++) {
+  start(h);
+  if (!on(one).length) continue;
+  tap({line: one});
+  const best = i => H().slots[i].findIndex(w => w.verdict == 'fair');
+  if (unsettled(one)) tap({opt: best(one)});
+  tap({do: 'print'});
+  if (!outcome().bad.length) { seen_.fair = blamed(); continue; }
+  tap({do: 'fix'});
+  while (!ready()) {
+    if (open < 0) tap({line: H().slots.findIndex((s, i) => unsettled(i))});
+    tap({opt: best(open)});
+  }
+  tap({do: 'print'});
+  if (outcome().bad.length || blamed().length || /never checked/.test(outcome().title))
+    seen_.falsely.push([H().id, one, outcome().title]);
+}
+console.log(JSON.stringify(seen_));
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs node to run the page's script")
+def test_no_blame_for_parts_the_game_opened_or_the_player_changed():
+    script = page.OUT.read_text().split("<script>")[1].split("</script>")[0]
+    run = subprocess.run(
+        ["node", "-"], input=PLAYER.replace("%s", script), capture_output=True, text=True
+    )
+    assert run.returncode == 0, run.stderr[-2000:]
+    result = json.loads(run.stdout)
+    assert result["falsely"] == []
+    # printing the true headline after one check still says which parts were not looked at
+    assert len(result["fair"]) == 2

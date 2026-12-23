@@ -68,6 +68,10 @@ class Evidence:
         p["relays"] = [tuple(str(x) for x in labels[1:-1]) for labels in p["labels"]]
         return p
 
+    def starts(self, paths) -> int:
+        """How many taste cells have at least one of these paths, i.e. "a route" in plain words."""
+        return len({path[0] for path in paths["path"]})
+
     def routes_at(self, fraction) -> int:
         """How many sugar-to-mouth routes survive this cut on connection strength."""
         return self.paths(self.sugar, fraction=fraction)["relays"].nunique()
@@ -205,7 +209,7 @@ def hunger_switch(ev: Evidence) -> dict:
     kept = []
     for k in THRESHOLDS:
         q = ev.paths(ev.sugar, k)
-        kept.append((k, int(q["relays"].map(lambda r: cell in r).sum())))
+        kept.append((k, ev.starts(q[q["relays"].map(lambda r: cell in r)])))
     tail = ev.push_share(p[has], start=1)
     tail_other = ev.push_share(p[has], start=1, draws=ev.draws_other)
     out = ev.e[ev.e["pre"].isin(ev.sugar)]
@@ -217,8 +221,8 @@ def hunger_switch(ev: Evidence) -> dict:
     state_cols = [c for c in ev.n.columns if any(w in c for w in ("hung", "fed", "starv", "state"))]
     return {
         "id": "hunger-switch",
-        "story": "Some cells on a fly's tongue probably taste sugar. Other cells move its mouth. "
-        "This headline is about two brain cells in between.",
+        "story": "When a fly tastes sugar, its brain may pass the message on to its mouth. This "
+        "headline is about two tiny cells that could carry that message.",
         "expert": f"{cell} ({len(ev.ids(cell))} neurons) between sugar-type taste neurons (LB3c "
         f"and LB3d, n = {len(ev.sugar)}) and the proboscis motor neuron MN9 (n = {len(ev.mn9)}). "
         "Sugar and water types are named from their wiring.",
@@ -263,7 +267,7 @@ def hunger_switch(ev: Evidence) -> dict:
                 "only",
                 1,
                 others == 0,
-                f"Yes. {others} other strong routes run from sugar to mouth without these "
+                f"Yes. {others} other strong routes lead from sugar to mouth without those "
                 "two cells.",
                 "What counts as strong is our choice: every connection must supply at least "
                 f"{LINK_FRACTION:.0%} of what the next cell receives. A stricter rule "
@@ -306,14 +310,15 @@ def hunger_switch(ev: Evidence) -> dict:
                 f"“probabilities” sign model; the “confidence” model gives {tail_other:.0%}.",
             ),
             "threshold": check(
-                "Is the connection a fluke?",
+                "Is it just a few stray connections?",
                 "find",
                 0,
                 kept[2][1] > kept[0][1] / 2,
-                "No. Most of it is still there when you ignore tiny connections. “Find” is fine.",
-                "Cell-to-cell paths from the sugar cells to the mouth through the two cells in the "
-                "story, counting only connections with at least this many contact points:",
-                bars([(f"{k} or more", v, str(v), False) for k, v in kept], "paths"),
+                "No. Leave out the smallest connections and the route is still there. “Find” is "
+                "fine.",
+                "Sugar cells with a strong route to the mouth through the two cells in the story, "
+                "counting only connections with at least this many contact points:",
+                bars([(f"{k} or more", v, str(v), False) for k, v in kept], "sugar cells"),
                 expert="This varies the synapse count only, not the 1% cut, which matters more.",
             ),
             "neighbours": check(
@@ -336,13 +341,15 @@ def hunger_switch(ev: Evidence) -> dict:
 
 def eat_button(ev: Evidence) -> dict:
     p = ev.paths(ev.sugar)
-    kept = [(k, len(ev.paths(ev.sugar, k))) for k in THRESHOLDS]
+    kept = [(k, ev.starts(ev.paths(ev.sugar, k))) for k in THRESHOLDS]
     push = ev.push_share(p)
     push_other = ev.push_share(p, draws=ev.draws_other)
     pic = route_picture(ev, p)
     ups = sum(r["push"] >= 50 for r in pic["routes"])
     downs = len(pic["routes"]) - ups
     water = ev.paths(ev.water)
+    n_sugar, n_water = ev.starts(p), ev.starts(water)
+    only_sugar = n_sugar / len(ev.sugar) > 5 * n_water / len(ev.water)
     on_path = sorted({nid for path in p["path"] for nid in path})
     known = ev.known(on_path)
     return {
@@ -364,15 +371,14 @@ def eat_button(ev: Evidence) -> dict:
                 word(
                     "Brain map denies",
                     "wrong",
-                    "The map doesn't rule anything like this out.",
+                    "The map doesn't say no to any of this.",
                 ),
             ],
             [
                 word(
                     "sugar",
-                    judge(len(p) > 5 * len(water)),
-                    f"Sugar cells have {len(p)} strong paths to the mouth. Water cells have "
-                    f"{len(water)}.",
+                    judge(only_sugar),
+                    f"{n_sugar} of {len(ev.sugar)} sugar cells have a strong route to the mouth.",
                 ),
                 word(
                     "any taste",
@@ -419,19 +425,19 @@ def eat_button(ev: Evidence) -> dict:
                 "Would water do the same?",
                 "sugar",
                 1,
-                len(p) > 5 * len(water),
-                f"Barely. We found {len(p)} strong paths to the mouth from the sugar cells and "
-                f"{len(water)} from the water cells. “Sugar” is fine.",
-                "A path goes from cell to cell. Several paths can share one route. "
+                only_sugar,
+                f"Barely. {n_water} of {len(ev.water)} water cells has a strong route to the "
+                f"mouth. For sugar cells it is {n_sugar} of {len(ev.sugar)}. “Sugar” is fine.",
                 "One caution: the cells were named sugar or water from "
                 "their wiring, not by tasting tests, so this partly confirms itself.",
                 bars(
                     [
-                        (f"Sugar, {len(ev.sugar)} cells", len(p), str(len(p)), True),
-                        (f"Water, {len(ev.water)} cells", len(water), str(len(water)), False),
+                        (f"Sugar, {len(ev.sugar)} cells", n_sugar, str(n_sugar), True),
+                        (f"Water, {len(ev.water)} cells", n_water, str(n_water), False),
                     ],
-                    "paths",
+                    "cells with a strong route",
                 ),
+                expert=f"In cell-to-cell paths: {len(p)} from sugar, {len(water)} from water.",
             ),
             "label": check(
                 "How much was measured?",
@@ -439,7 +445,7 @@ def eat_button(ev: Evidence) -> dict:
                 0,
                 False,
                 "The connections were. What they do was only guessed, and this map is of one fly.",
-                f"{len(on_path)} cells sit on these paths. The chemical they release was "
+                f"{len(on_path)} cells sit on the strong routes. The chemical they release was "
                 f"measured in {known or 'none'} of them.",
                 facts(
                     (True, "Connections, counted in images of a real brain"),
@@ -468,11 +474,10 @@ def eat_button(ev: Evidence) -> dict:
                 "the “eat” button",
                 3,
                 kept[2][1] > kept[0][1] / 2,
-                "Yes. Most paths are still there when you ignore tiny connections. "
-                "That part is fine.",
-                "Paths from sugar cells to the mouth, counting only connections with at least "
-                "this many contact points:",
-                bars([(f"{k} or more", v, str(v), False) for k, v in kept], "paths"),
+                "Yes. Leave out the smallest connections and it still does. That part is fine.",
+                "Sugar cells with a strong route to the mouth, counting only connections with at "
+                "least this many contact points:",
+                bars([(f"{k} or more", v, str(v), False) for k, v in kept], "sugar cells"),
             ),
         },
         "coda": "Flies do stick out their mouths for sugar; other experiments show that. "
@@ -552,7 +557,7 @@ def taste_talk(ev: Evidence) -> dict:
         ],
         "checks": {
             "threshold": check(
-                "Is the wiring a fluke?",
+                "Is it just a few stray connections?",
                 "are wired",
                 1,
                 kept[2][1] > n / 2,
