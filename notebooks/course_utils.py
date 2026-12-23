@@ -27,7 +27,9 @@ RAW = os.environ.get(
 SUBSET = "malecns-1.0-gustatory"
 CENSUS = "malecns-1.0-census.parquet"
 
-PREDICTED_NT = "NT = predicted by a classifier from EM images, not measured."
+PREDICTED_NT = (
+    "NT = a classifier's prediction from EM images, unless nt_known is filled (measured)."
+)
 MODEL_PREDICTION = "Model prediction from wiring, not a measurement."
 
 

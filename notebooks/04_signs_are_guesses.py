@@ -20,9 +20,10 @@
 #
 # Notebook 3 found the routes from taste neurons to `MN9`. But a route can **excite** MN9 (make
 # it more likely to fire) or **inhibit** it. Which one depends on the neurotransmitters along
-# the way, and in this dataset every transmitter is a classifier's **prediction** (notebook 1).
-# This notebook turns predictions into signs and measures how much the answer depends on the
-# guess.
+# the way. About half of the neurons in this dataset have a transmitter known from experiments
+# (`nt_known`, notebook 1), but **none of the neurons on these routes do**: all their labels are
+# a classifier's **prediction**. This notebook turns predictions into signs and measures how much
+# the answer depends on the guess.
 #
 # **Learning goals.** By the end of this notebook you can
 #
@@ -74,6 +75,17 @@ mn9 = neurons.loc[cell_type == "MN9", "neuron_id"].tolist()
 m = ConnectivityMatrix.from_store(store, min_weight=1)
 core = find_paths(m, lb3, mn9, max_hops=3, min_edge_fraction=0.01, label="cell_type")
 print(f"{len(core)} paths")
+
+# %% [markdown]
+# Before trusting any sign, check which transmitters on these paths were measured.
+
+# %%
+census = cu.load_census()
+on_path = neurons[neurons["neuron_id"].isin({nid for path in core["path"] for nid in path})]
+print(f"whole dataset: {census['nt_known'].notna().sum():,} of {len(census):,} neurons measured")
+print(f"on these paths: {on_path['nt_known'].notna().sum()} of {len(on_path)} neurons measured")
+assert 0.4 < census["nt_known"].notna().mean() < 0.6  # "about half" in the text above
+assert on_path["nt_known"].isna().all()  # "none of the neurons on these routes"
 
 # %% [markdown]
 # ## 1. From transmitter to sign
@@ -213,7 +225,7 @@ plt.tight_layout()
 # With one rule, the answer is "taste excites MN9". With the classifier's doubt included, it is
 # a **coin flip**. Same wiring, same paths; only the honesty about transmitters changed.
 #
-# > **Honesty label.** Every sign in this notebook is predicted from EM images, not measured.
+# > **Honesty label.** Every sign on these paths is predicted from EM images, not measured.
 # > "Excites" or "inhibits" here is a model statement.
 
 # %% [markdown]
@@ -307,8 +319,8 @@ print(
 # %% [markdown]
 # ## Summary
 #
-# - A sign comes from a predicted transmitter **and** a rule mapping transmitters to signs;
-#   both are assumptions.
+# - Here, a sign comes from a predicted transmitter **and** a rule mapping transmitters to
+#   signs; both are assumptions. Check `nt_known` first: a measured transmitter removes the first.
 # - One fixed rule gives every path one sign and hides the classifier's doubt.
 # - Sampling signs shows which paths and conclusions are stable. Here, whether taste excites MN9
 #   on these routes is a coin flip, until you fix the taste neurons' transmitter.
