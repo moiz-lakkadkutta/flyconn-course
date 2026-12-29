@@ -33,8 +33,8 @@ marked wrong for being careful; it is gone.
 **Retest (2026-12-23, one simulated player).** The page blamed the player for parts it had opened
 itself. Now only a part still in its first wording, unchecked, and printed with no wrong print before
 it is labelled; a test plays the page's own script to hold that. "Route" is the one word for a way
-from sugar to mouth, and the plain version counts taste cells that have one (26 of 49 sugar, 1 of 28
-water). The verdict no longer stays pinned over the text.
+from sugar to mouth, and the plain version counts taste cells that have one (16 of 23 sugar, 1 of 17
+water; corrected 2026-12-29). The verdict no longer stays pinned over the text.
 
 **What a second go teaches.** Same data, different decisive check:
 
@@ -57,11 +57,14 @@ self-contained page. No number is typed into the page.
 **What could mislead, and the guard.**
 
 - Headlines read as real news: labelled as invented on the page and on the card; no outlet or person.
-- "Sugar cells" (`LB3c`, `LB3d`) are named from wiring, not recordings: said in the small print.
-- "57% push" (80% with flyconn's other sign model) is not a probability that sugar makes a fly eat. It is the share of 2,000 sampled sign
+- "Sugar cells" are `LB3c` only. Until 2026-12-29 the page also counted `LB3d`, which senses high salt or heavy metals
+  (Tastekin et al. 2026). The correction changed 26 of 49 cells to 16 of 23 and the push share from 57% to 21%. No word
+  verdict changed, but high-salt cells have a route too (10 of 26), and the page now says so. The names come from
+  matching cells between flies and to genetically labelled lines, not from recordings: said in the small print.
+- "21% push" (24% with flyconn's other sign model) is not a probability that sugar makes a fly eat. It is the share of 2,000 sampled sign
   maps, with neurons sampled independently. Flies do extend the proboscis to sugar; the page says so.
 - A "strong route" depends on a hand-picked filter (every link at least 1 % of the receiver's input,
-  3 hops at most). At 1.5% one sugar-to-mouth route is left, at 1% three, at 0.75% thirteen: shown
+  3 hops at most). At 1.5% one sugar-to-mouth route is left, at 1% three, at 0.75% eleven: shown
   behind "Show the numbers" and under "How this was made".
 - Which words count as fair: rules on the data where possible, my judgement for words like
   "switch". Headlines and options were written after seeing the results. The page says both.

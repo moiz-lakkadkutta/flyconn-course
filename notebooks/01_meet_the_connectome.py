@@ -197,8 +197,10 @@ assert (kc["nt_own_vote"] == "dopamine").mean() > 0.9  # claim in the text below
 # The course follows one circuit: from **taste neurons on the fly's mouthparts** to the **motor
 # neuron that extends the proboscis** (the fly's tongue) so it can feed.
 #
-# - `LB3a`–`LB3d`: gustatory receptor neurons (GRNs) of the labellum. In MaleCNS some respond to
-#   sugar and some to water; the dataset does not say which is which.
+# - `LB3a`–`LB3d`: gustatory receptor neurons (GRNs) of the labellum. The MaleCNS
+#   file does not say what each one tastes. Tastekin et al. (2026) name the matching cells of
+#   another fly: `LB3a` water, `LB3b` sugar and low salt, `LB3c` sugar, `LB3d` high salt or
+#   heavy metals.
 # - `MN9`: a motor neuron for proboscis extension.
 #
 # The teaching subset holds these neurons, every neuron they connect to directly, and their

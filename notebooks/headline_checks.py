@@ -47,8 +47,11 @@ class Evidence:
             np.stack(list(sample_signs(self.m.meta, DRAWS, seed=SEED, model=model)))
             for model in ("probabilities", "confidence")
         )
-        self.sugar = self.ids("LB3c", "LB3d")
-        self.water = self.ids("LB3a", "LB3b")
+        # taste of each type: flywire_annotations v3.2.0 (Tastekin et al. 2026)
+        self.water = self.ids("LB3a")
+        self.low_salt = self.ids("LB3b")  # sugar and low salt
+        self.sugar = self.ids("LB3c")
+        self.salt = self.ids("LB3d")  # high salt or heavy metals
         self.taste = self.n.loc[self.ct.str.startswith("LB3"), "neuron_id"].tolist()
         self.mn9 = self.ids("MN9")
 
@@ -218,14 +221,16 @@ def hunger_switch(ev: Evidence) -> dict:
     partners = out.groupby("post_type")["weight"].sum().sort_values(ascending=False)
     rank = list(partners.index).index(cell) + 1
     top = list(partners.index[:rank])
+    among = " Sugar cells themselves are among them." if "LB3c" in top[:-1] else ""
     state_cols = [c for c in ev.n.columns if any(w in c for w in ("hung", "fed", "starv", "state"))]
     return {
         "id": "hunger-switch",
         "story": "When a fly tastes sugar, its brain may pass the message on to its mouth. This "
         "headline is about two tiny cells that could carry that message.",
-        "expert": f"{cell} ({len(ev.ids(cell))} neurons) between sugar-type taste neurons (LB3c "
-        f"and LB3d, n = {len(ev.sugar)}) and the proboscis motor neuron MN9 (n = {len(ev.mn9)}). "
-        "Sugar and water types are named from their wiring.",
+        "expert": f"{cell} ({len(ev.ids(cell))} neurons) between sugar taste neurons (LB3c, "
+        f"n = {len(ev.sugar)}) and the proboscis motor neuron MN9 (n = {len(ev.mn9)}). "
+        "The taste names come from matching these cells to cells in another fly (Tastekin et al. "
+        "2026), not from tasting tests.",
         "paths": True,
         "slots": [
             [word("Scientists find", "fair", "")],
@@ -326,13 +331,12 @@ def hunger_switch(ev: Evidence) -> dict:
                 "only",
                 1,
                 rank == 1,
-                f"No. {rank - 1} other kinds get stronger connections. Sugar cells themselves "
-                "are among them.",
+                f"No. {rank - 1} other kinds get stronger connections.{among}",
                 "Counted in contact points, the spots where one cell signals to the next. The two "
                 f"cells in the story get {partners[cell]:,} from the sugar cells. The top "
                 f"kind gets {partners.iloc[0]:,}.",
                 bars([(t, partners[t], f"{partners[t]:,}", t == cell) for t in top], "synapses"),
-                expert="Identified cell types only. LB3c and LB3d are the sugar cells themselves.",
+                expert="Identified cell types only. LB3c are the sugar cells themselves.",
                 codes=True,
             ),
         },
@@ -347,18 +351,34 @@ def eat_button(ev: Evidence) -> dict:
     pic = route_picture(ev, p)
     ups = sum(r["push"] >= 50 for r in pic["routes"])
     downs = len(pic["routes"]) - ups
-    water = ev.paths(ev.water)
-    n_sugar, n_water = ev.starts(p), ev.starts(water)
-    only_sugar = n_sugar / len(ev.sugar) > 5 * n_water / len(ev.water)
+    n_sugar = ev.starts(p)
+    others = [
+        ("Water", ev.water),
+        ("Sugar/low salt", ev.low_salt),
+        ("Salt or metals", ev.salt),
+    ]
+    others = [(name, ids, ev.paths(ids)) for name, ids in others]
+    n_water, _, n_salt = (ev.starts(q) for _, _, q in others)
+    # the headline does not say "only sugar", so other tastes with a route do not make it wrong
+    sugar_fair = n_sugar > len(ev.sugar) / 2
+    assert n_salt > 0  # the text says that sugar is not the only taste with a route
+    lean = (
+        "lean towards holding it back, but not firmly"
+        if max(push, push_other) < 0.5
+        else "lean towards a push, but not firmly"
+        if min(push, push_other) > 0.5
+        else "disagree"
+    )
     on_path = sorted({nid for path in p["path"] for nid in path})
     known = ev.known(on_path)
     return {
         "id": "eat-button",
         "story": "The “eat button” is our name for a nerve cell that moves the fly's mouth. Sugar "
         "is tasted by cells on its tongue.",
-        "expert": f"Paths from sugar-type taste neurons (LB3c and LB3d, n = {len(ev.sugar)}) to "
+        "expert": f"Paths from sugar taste neurons (LB3c, n = {len(ev.sugar)}) to "
         f"the proboscis motor neuron MN9 (n = {len(ev.mn9)}), with predicted transmitter signs. "
-        "Sugar and water types are named from their wiring.",
+        "The taste names come from matching these cells to cells in another fly (Tastekin et al. "
+        "2026), not from tasting tests.",
         "paths": True,
         "slots": [
             [
@@ -377,13 +397,13 @@ def eat_button(ev: Evidence) -> dict:
             [
                 word(
                     "sugar",
-                    judge(only_sugar),
+                    judge(sugar_fair),
                     f"{n_sugar} of {len(ev.sugar)} sugar cells have a strong route to the mouth.",
                 ),
                 word(
                     "any taste",
                     "too strong",
-                    "We checked cells for sugar and water, not every taste.",
+                    f"Of the {len(ev.water)} water cells we checked, {n_water} has a strong route.",
                 ),
                 word("the smell of sugar", "wrong", "These cells taste. They don't smell."),
             ],
@@ -412,7 +432,7 @@ def eat_button(ev: Evidence) -> dict:
                 "presses",
                 2,
                 min(push, push_other) > 0.9,
-                "Can't tell. A computer had to guess, and its guesses disagree.",
+                f"Can't tell. A computer had to guess, and its guesses {lean}.",
                 "A nerve cell can push the next one or hold it back. Here a computer guessed "
                 f"which. We tried its guesses in {DRAWS:,} random versions: sugar pushed the "
                 f"button in {push:.0%} of them. A second way of using the guesses gives "
@@ -422,22 +442,30 @@ def eat_button(ev: Evidence) -> dict:
                 f"“probabilities” sign model, {push_other:.0%} with “confidence”.",
             ),
             "neighbours": check(
-                "Would water do the same?",
+                "Do other tastes get there too?",
                 "sugar",
                 1,
-                only_sugar,
-                f"Barely. {n_water} of {len(ev.water)} water cells has a strong route to the "
-                f"mouth. For sugar cells it is {n_sugar} of {len(ev.sugar)}. “Sugar” is fine.",
-                "One caution: the cells were named sugar or water from "
-                "their wiring, not by tasting tests, so this partly confirms itself.",
+                sugar_fair,
+                f"Yes, some. {n_sugar} of {len(ev.sugar)} sugar cells have a strong route to the "
+                f"mouth, but so do {n_salt} of {len(ev.salt)} cells for high salt or metals. The "
+                "headline doesn't say “only sugar”, so “sugar” is fine.",
+                f"Water barely gets there: {n_water} of {len(ev.water)} cells. A route is not an "
+                "effect: flies avoid very salty food. The taste names come from matching these "
+                "cells to cells in another fly, not from tasting tests.",
                 bars(
-                    [
-                        (f"Sugar, {len(ev.sugar)} cells", n_sugar, str(n_sugar), True),
-                        (f"Water, {len(ev.water)} cells", n_water, str(n_water), False),
+                    [(f"Sugar, of {len(ev.sugar)}", n_sugar, str(n_sugar), True)]
+                    + [
+                        (f"{name}, of {len(ids)}", ev.starts(q), str(ev.starts(q)), False)
+                        for name, ids, q in others
                     ],
                     "cells with a strong route",
                 ),
-                expert=f"In cell-to-cell paths: {len(p)} from sugar, {len(water)} from water.",
+                expert=f"In cell-to-cell paths: {len(p)} from sugar (LB3c), "
+                + ", ".join(
+                    f"{len(q)} from {t}"
+                    for t, (_, _, q) in zip(("LB3a", "LB3b", "LB3d"), others, strict=True)
+                )
+                + ".",
             ),
             "label": check(
                 "How much was measured?",
@@ -465,7 +493,7 @@ def eat_button(ev: Evidence) -> dict:
                 f"{LINK_FRACTION:.0%}) there is {ev.routes_at(STRICT)} route. With a looser one "
                 f"({LOOSE:.2%}) there are {ev.routes_at(LOOSE)}.",
                 pic,
-                expert="Boxes are the cell types between LB3c/LB3d and MN9. Signs leave out the "
+                expert="Boxes are the cell types between LB3c and MN9. Signs leave out the "
                 "taste neuron's own.",
                 codes=True,
             ),
@@ -497,7 +525,12 @@ def taste_talk(ev: Evidence) -> dict:
     for k in THRESHOLDS:
         q = inside[inside["weight"] >= k]
         kept.append((k, len(set(q["pre"]) | set(q["post"]))))
-    names = {"LB3a": "Water a", "LB3b": "Water b", "LB3c": "Sugar c", "LB3d": "Sugar d"}
+    names = {
+        "LB3a": "Water",
+        "LB3b": "Sugar/low salt",
+        "LB3c": "Sugar",
+        "LB3d": "Salt or metals",
+    }
     groups = []
     for t, name in names.items():
         o = out[out["pre"].isin(ev.ids(t))]
@@ -574,7 +607,7 @@ def taste_talk(ev: Evidence) -> dict:
                 min(g[1] for g in groups) > 5,
                 "No. All four groups of these taste cells do it. That part is fine.",
                 "Share of each group's traced output that goes to other taste cells. The groups "
-                "are named sugar or water from their wiring, not from tasting tests.",
+                "are named by matching them to cells in another fly, not from tasting tests.",
                 bars(groups, "of output"),
                 expert="Traced output means synapses onto identified neurons.",
             ),

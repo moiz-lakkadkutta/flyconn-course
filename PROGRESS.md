@@ -59,8 +59,8 @@ the owner).
   - the site renders solution outputs (fine for instructors; consider hiding them for students);
   - owner questions in PLAN.md (first audience, partnering, translations) still open.
 - **Next:** M1 notebooks 3–4 (pathways LB3 -> MN9 with `find_paths` / `path_stability`; signs
-  as guesses with `SignPolicy.SAMPLED`). Use the Shiu sugar IDs or MaleCNS `LB3c+LB3d` where
-  sugar specificity matters (see flyconn caveats); the subset already contains every
+  as guesses with `SignPolicy.SAMPLED`). Use `LB3c` where sugar
+  specificity matters (`LB3c+LB3d` and the Shiu sugar IDs are mixed; see flyconn caveats); the subset already contains every
   LB3* -> MN9 path up to 3 hops.
 
 ## 2026-10-26: owner answers the open questions
