@@ -64,10 +64,10 @@ pd.set_option("display.max_colwidth", 60)
 #
 # A path search needs a start set (**sources**) and an end set (**targets**).
 #
-# - Sources: all labellar taste neurons, `LB3` and `LB3a`–`LB3d`. MaleCNS split them into
-#   subtypes by their connections; `LB3c` and `LB3d` behave like **sugar** neurons in models,
-#   `LB3a` and `LB3b` like **water** neurons. That assignment comes from wiring, not from
-#   recordings of these cells.
+# - Sources: all labellar taste neurons, `LB3` and `LB3a`–`LB3d`. Each subtype has a
+#   taste: `LB3a` water, `LB3b` sugar and low salt, `LB3c` **sugar**, `LB3d` high salt or heavy
+#   metals (Tastekin et al. 2026). The names come from matching cells between flies and to
+#   genetically labelled lines, not from recordings of these cells.
 # - Targets: the two `MN9` motor neurons.
 
 # %%
@@ -196,12 +196,15 @@ plt.tight_layout()
 # Which taste neurons start these routes?
 
 # %%
-core["labels"].map(lambda labels: labels[0]).value_counts()
+starts = core["labels"].map(lambda labels: labels[0]).value_counts()
+assert starts["LB3c"] > len(core) / 2 and starts["LB3d"] > len(core) / 4  # claims in the text
+starts
 
 # %% [markdown]
-# Nearly all of them start at the sugar-like `LB3c` and `LB3d`. That fits behaviour (sugar,
-# not water, makes a fly extend its proboscis), but remember where the labels came from: the
-# subtypes were assigned by wiring, so this partly confirms itself.
+# Most start at `LB3c` (sugar), which fits behaviour: sugar makes a fly extend its proboscis. But
+# more than a quarter start at `LB3d`, which senses high salt or heavy metals, and flies avoid
+# those. So a strong route to the mouth is not special to sugar, and a route alone does not say
+# what the signal does when it arrives.
 
 # %% [markdown]
 # ## 7. Does the answer survive a different threshold?
@@ -267,8 +270,8 @@ print(
 )
 
 # %% [markdown]
-# **Exercise 3.** Search from the water-like taste neurons only (`LB3a` and `LB3b`) with
-# `min_edge_fraction=0.01`. How many paths and relay types are left? Does this show that water
+# **Exercise 3.** Search from `LB3a` (water) and `LB3b` (sugar and low salt) only, with
+# `min_edge_fraction=0.01`. How many paths and relay types are left? Does this show that these
 # neurons cannot drive MN9?
 
 # %%
@@ -276,12 +279,12 @@ print(
 
 # %%
 # @title Solution 3 { display-mode: "form" }
-water = neurons.loc[cell_type.isin(["LB3a", "LB3b"]), "neuron_id"].tolist()
-water_paths = find_paths(m, water, mn9, max_hops=3, min_edge_fraction=0.01, label="cell_type")
+quiet = neurons.loc[cell_type.isin(["LB3a", "LB3b"]), "neuron_id"].tolist()
+quiet_paths = find_paths(m, quiet, mn9, max_hops=3, min_edge_fraction=0.01, label="cell_type")
 print(
-    len(water_paths), "paths;", sorted({str(x) for ls in water_paths["labels"] for x in ls[1:-1]})
+    len(quiet_paths), "paths;", sorted({str(x) for ls in quiet_paths["labels"] for x in ls[1:-1]})
 )
-assert len(water_paths) < len(core) / 10
+assert len(quiet_paths) < len(core) / 10
 print(
     "Far fewer strong routes, but not none, and weaker or longer routes are filtered out "
     "here. Wiring alone cannot rule out an effect; it only ranks candidate routes."
